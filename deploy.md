@@ -33,10 +33,14 @@
 
 | 名称 | 说明 |
 |------|------|
-| `AI_PROVIDER` | `openai` 或 `anthropic` |
-| `AI_BASE_URL` | API 地址，如 `https://api.openai.com/v1` |
-| `AI_API_KEY` | API 密钥 |
-| `AI_MODEL_ID` | 模型 ID，如 `gpt-5` |
+| `AI_PROVIDER` | `openai` / `anthropic` / `copilot` |
+| `AI_BASE_URL` | API 地址，如 `https://api.openai.com/v1`（`copilot` 时可留空，后端自动探测） |
+| `AI_API_KEY` | API 密钥（`copilot` 时填 GitHub token，如 `gho_xxx`） |
+| `AI_MODEL_ID` | 模型 ID，如 `gpt-5`（`copilot` 时如 `gpt-4.1` 或 `gpt-6-luna`） |
+| `COPILOT_BASE_URL` | 可选，覆盖 Copilot 的 host（企业代理/网关场景） |
+
+用 GitHub Copilot 席位时，本机执行 `node scripts/setup-copilot.mjs --print` 可以直接拿到
+对应的 `wrangler pages secret put` 命令。
 
 ## 部署后
 

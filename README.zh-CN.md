@@ -97,7 +97,36 @@ AI_PROVIDER=openai
 AI_MODEL_ID=gpt-4o-mini
 ```
 
-> 支持 OpenAI、Anthropic 及其他兼容 OpenAI 格式的服务
+> 支持 OpenAI、Anthropic、GitHub Copilot 及其他兼容 OpenAI 格式的服务
+
+#### 使用 GitHub Copilot 席位
+
+不需要单独的 LLM API Key —— Copilot 席位（Pro / Pro+ / Business）可以直接作为模型后端。
+辅助脚本会在本机找到可用 token、向线上接口验证一次，然后写好 `.dev.vars`：
+
+```bash
+node scripts/setup-copilot.mjs
+```
+
+脚本依次读取 `GITHUB_COPILOT_TOKEN`、`GITHUB_TOKEN`、`~/.copilot/config.json`、`gh auth token`；
+token 不会被打印，也不需要粘贴到聊天窗口里。生成的 `.dev.vars` 内容形如：
+
+```env
+AI_PROVIDER=copilot
+AI_BASE_URL=https://api.business.githubcopilot.com
+AI_API_KEY=gho_xxx
+AI_MODEL_ID=gpt-4.1
+```
+
+说明：
+
+- **endpoint 是按账号决定的。** 后端会按账号重新探测实际 host，`AI_BASE_URL` 只是一个缓存值；
+  需要走企业代理或网关时，用 `COPILOT_BASE_URL` 覆盖。
+- **模型分属两个 endpoint 家族。** `gpt-4.1` / `gpt-4o` / `gemini-*` 走 `/chat/completions`；
+  `gpt-6-*` / `gpt-5.6-*` / `grok-*` 走 `/responses`。后端依据账号的模型列表自动判断归属，
+  所以只要模型在列表里就能用。
+- 生产环境想直接拿到 `wrangler pages secret put` 命令，执行
+  `node scripts/setup-copilot.mjs --print`。
 
 ### 3. 启动开发服务器
 
@@ -111,11 +140,16 @@ pnpm run dev:local
 # 访问 http://localhost:8787
 
 # 或者分别启动：
-pnpm run dev:frontend   # 仅 Vite (http://localhost:5173)
-pnpm run dev:backend    # 仅 Wrangler Pages (http://localhost:8787)
+pnpm run dev:frontend   # 仅 Vite (http://localhost:8787)
+pnpm run dev:backend    # 仅 Wrangler Pages API (http://localhost:8790)
 ```
 
-**注意**：开发时访问 `http://localhost:8787`（wrangler 代理 vite）。
+**注意**：开发时访问 `http://localhost:8787`。Vite 在 8787 提供前端，并把 `/api` 代理到
+8790 的后端。端口被占用时可用环境变量覆盖：
+`VITE_PORT=8788 VITE_API_PORT=8791 pnpm run dev`。
+
+**端口分配**：前端 `8787`（Vite）· API `8790`（Wrangler Pages Function；用
+`pnpm run dev:local` 时则是本地 Express 服务）· 刻意不使用 `5173`。
 
 ## Cloudflare Pages 部署
 
@@ -148,6 +182,7 @@ pnpm run pages:deploy
 |--------|-------------|-------------|----------|
 | OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
 | Anthropic | anthropic | https://api.anthropic.com/v1 | claude-sonnet-4-5 |
+| GitHub Copilot | copilot | 自动探测 | gpt-4.1 / gpt-6-luna |
 | 其他兼容服务 | openai | 自定义 URL | - |
 
 ## 技术栈

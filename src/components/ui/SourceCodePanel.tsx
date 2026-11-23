@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/Tooltip'
 import { X, Copy, Check, Play, Undo2 } from 'lucide-react'
 
-export type SourceLanguage = 'json' | 'xml' | 'mermaid'
+export type SourceLanguage = 'json' | 'xml' | 'mermaid' | 'text'
 
 interface SourceCodePanelProps {
   code: string
@@ -30,7 +30,7 @@ const highlightCode = (code: string, language: SourceLanguage): string => {
   } else if (language === 'xml') {
     return Prism.highlight(code, Prism.languages.markup, 'markup')
   } else {
-    // mermaid - use plain text highlighting
+    // mermaid / text - use plain text highlighting
     return code
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')

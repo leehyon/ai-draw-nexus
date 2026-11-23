@@ -99,7 +99,39 @@ AI_PROVIDER=openai
 AI_MODEL_ID=gpt-4o-mini
 ```
 
-> Supports OpenAI, Anthropic, and other OpenAI-compatible services
+> Supports OpenAI, Anthropic, GitHub Copilot, and other OpenAI-compatible services
+
+#### Using a GitHub Copilot seat
+
+No separate LLM API key is needed — a Copilot seat (Pro / Pro+ / Business) can serve as the
+model backend. The helper finds a token on this machine, verifies it against the live API,
+and writes `.dev.vars` for you:
+
+```bash
+node scripts/setup-copilot.mjs
+```
+
+It reads the token from `GITHUB_COPILOT_TOKEN`, `GITHUB_TOKEN`, `~/.copilot/config.json`,
+or `gh auth token` — the token is never printed and never pasted into a chat window. The
+generated `.dev.vars` holds:
+
+```env
+AI_PROVIDER=copilot
+AI_BASE_URL=https://api.business.githubcopilot.com
+AI_API_KEY=gho_xxx
+AI_MODEL_ID=gpt-4.1
+```
+
+Notes:
+
+- **The endpoint is account-scoped.** The backend re-detects the host for the account, so
+  `AI_BASE_URL` is only a cached value. Set `COPILOT_BASE_URL` to override it (enterprise
+  proxies, gateways).
+- **Models are split across two endpoint families.** `gpt-4.1` / `gpt-4o` / `gemini-*` are
+  served by `/chat/completions`; `gpt-6-*` / `gpt-5.6-*` / `grok-*` by `/responses`. The
+  backend resolves the family from the account's model list, so any enabled model id works.
+- **Run `node scripts/setup-copilot.mjs --print`** to get the `wrangler pages secret put`
+  commands for production instead of writing a local file.
 
 ### 3. Start Development Server
 
@@ -113,11 +145,16 @@ pnpm run dev:local
 # Visit http://localhost:8787
 
 # Or run separately:
-pnpm run dev:frontend   # Vite only (http://localhost:5173)
-pnpm run dev:backend    # Wrangler Pages only (http://localhost:8787)
+pnpm run dev:frontend   # Vite only (http://localhost:8787)
+pnpm run dev:backend    # Wrangler Pages API only (http://localhost:8790)
 ```
 
-**Note**: Access `http://localhost:8787` during development (wrangler proxies vite).
+**Note**: Access `http://localhost:8787` during development. Vite serves the frontend on
+8787 and proxies `/api` to the backend on 8790. Override the ports if they are taken:
+`VITE_PORT=8788 VITE_API_PORT=8791 pnpm run dev`.
+
+**Port layout**: frontend `8787` (Vite) · API `8790` (Wrangler Pages Function, or the
+local Express server with `pnpm run dev:local`) · `5173` is deliberately not used.
 
 ## Cloudflare Pages Deployment
 
@@ -150,6 +187,7 @@ pnpm run pages:deploy
 |----------|-------------|-------------|-------------------|
 | OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
 | Anthropic | anthropic | https://api.anthropic.com/v1 | claude-sonnet-4-5 |
+| GitHub Copilot | copilot | auto-detected | gpt-4.1 / gpt-6-luna |
 | Other compatible | openai | Custom URL | - |
 
 ## Tech Stack

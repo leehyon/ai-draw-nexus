@@ -16,8 +16,8 @@ pnpm install
 pnpm run dev
 
 # Or run separately:
-pnpm run dev:frontend   # Vite only (http://localhost:5173)
-pnpm run dev:backend    # Wrangler Pages only (http://localhost:8787)
+pnpm run dev:frontend   # Vite only (http://localhost:8787)
+pnpm run dev:backend    # Wrangler Pages API only (http://localhost:8790)
 
 # Build and deploy to Cloudflare Pages
 pnpm run pages:deploy
@@ -28,7 +28,9 @@ pnpm run lint         # ESLint
 pnpm run preview      # Preview production build
 ```
 
-**Note**: 开发时访问 `http://localhost:8787`（wrangler 代理 vite）。
+**Note**: 开发时访问 `http://localhost:8787`。Vite 在 8787 提供前端，并把 `/api` 代理到
+8790 的后端。端口被占用时用 `VITE_PORT=8788 VITE_API_PORT=8791 pnpm run dev` 覆盖。
+`5173` 刻意不使用（常被其他项目占用）。
 
 ## Architecture
 
@@ -83,7 +85,45 @@ AI_PROVIDER=openai
 AI_MODEL_ID=gpt-4o-mini
 ```
 
+### GitHub Copilot as the model backend
+
+`AI_PROVIDER=copilot` makes the app use a GitHub Copilot seat instead of a separate LLM
+API key. Run the helper to find a token on this machine, verify it against the live API,
+and write `.dev.vars`:
+
+```bash
+node scripts/setup-copilot.mjs
+```
+
+The adapter (`functions/api/_shared/copilot.ts`) handles what differs from plain
+OpenAI:
+- **Two endpoint families.** `/chat/completions` (gpt-4o, gpt-4.1, gemini-*) and
+  `/responses` (gpt-6-*, gpt-5.6-*, grok-*). The family comes from the account's model
+  list, and a wrong-family error triggers a retry on the other one.
+- **Account-scoped host.** `GET /copilot_internal/user` reports the real host
+  (e.g. `api.business.githubcopilot.com`). `COPILOT_BASE_URL` overrides it.
+- **Token exchange.** A GitHub token is exchanged for a short-lived session token; when
+  the seat refuses the exchange (business seats answer 403), the raw token is used as a
+  bearer token instead.
+- **Editor headers.** `Editor-Version`, `Copilot-Integration-Id` and `User-Agent` are
+  always sent.
+- **No output cap.** Reasoning models reject `max_tokens`, so none is sent.
+
+Both backends share this adapter: `functions/api/chat.ts` (Pages Function) and
+`src/server/index.ts` (local Express server) call the same code, so local dev and
+production cannot disagree about which provider answers.
+
 For production, configure environment variables in Cloudflare Pages dashboard or use:
 ```bash
 wrangler pages secret put AI_API_KEY
+wrangler pages secret put AI_BASE_URL
+wrangler pages secret put AI_PROVIDER
+wrangler pages secret put AI_MODEL_ID
+```
+
+## Testing
+
+```bash
+node --test tests/            # provider tests, no network and no credentials
+pnpm run build                # typecheck (app + functions) + vite build
 ```

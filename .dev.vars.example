@@ -2,3 +2,14 @@ AI_API_KEY=你的密钥
 AI_BASE_URL=https://api.openai.com/v1
 AI_PROVIDER=openai
 AI_MODEL_ID=gpt-5
+
+# 用 GitHub Copilot 席位作为模型后端时，改用下面这组配置。
+# 推荐直接跑 `node scripts/setup-copilot.mjs`，它会自动找 token、验证并写好 .dev.vars。
+#
+# AI_PROVIDER=copilot
+# AI_BASE_URL=https://api.business.githubcopilot.com
+# AI_API_KEY=gho_xxx
+# AI_MODEL_ID=gpt-4.1
+#
+# 需要走企业代理/网关时，用 COPILOT_BASE_URL 覆盖后端自动探测到的 host。
+# COPILOT_BASE_URL=https://api.business.githubcopilot.com
