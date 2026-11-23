@@ -396,7 +396,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                 <div
                   className={`flex h-8 w-8 flex-shrink-0 items-center justify-center ${
                     msg.role === 'user'
-                      ? 'bg-primary text-surface'
+                      ? 'bg-accent text-white'
                       : 'border border-border bg-surface text-primary'
                   }`}
                 >
@@ -425,7 +425,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                   <div
                     className={`max-w-[90%] break-all px-3 py-2 ${
                       msg.role === 'user'
-                        ? 'bg-primary text-surface'
+                        ? 'bg-accent text-white'
                         : 'border border-border bg-background'
                     }`}
                   >
@@ -553,7 +553,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
 
       {/* Input Area - 优化后的大输入框设计 */}
       <div className="border-t border-border p-4">
-        <div className="relative flex flex-col border border-border rounded-lg bg-background focus-within:border-primary transition-colors">
+        <div className="relative flex flex-col border border-border rounded-lg bg-background focus-within:border-accent transition-colors">
           {/* Textarea */}
           <textarea
             ref={textareaRef}
@@ -586,7 +586,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                   }
                 }}
                 disabled={isParsingUrl}
-                className="flex-1 border border-border rounded px-2 py-1 text-sm bg-surface outline-none focus:border-primary disabled:opacity-50"
+                className="flex-1 border border-border rounded px-2 py-1 text-sm bg-surface outline-none focus:border-accent disabled:opacity-50"
                 autoFocus
               />
               <Button

@@ -106,7 +106,7 @@ export function ProjectsPage() {
       <AppSidebar onCreateProject={() => setIsCreateDialogOpen(true)} />
 
       {/* Main Content */}
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col pl-20">
         {/* Header */}
         <AppHeader />
 
@@ -116,7 +116,7 @@ export function ProjectsPage() {
             {/* Page Title & Actions */}
             <div className="mb-8 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-primary">项目列表</h1>
+                <h1 className="text-2xl font-medium tracking-tight text-primary">项目列表</h1>
               </div>
               <div className="flex gap-2">
                 <Button
@@ -129,7 +129,7 @@ export function ProjectsPage() {
                 </Button>
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
-                  className="rounded-full bg-primary px-6 text-surface hover:bg-primary/90"
+                  className="rounded-full bg-accent px-6 text-surface hover:bg-accent-dark"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   新建项目
@@ -148,7 +148,7 @@ export function ProjectsPage() {
                 <p className="mb-4 text-muted">暂无项目</p>
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
-                  className="rounded-full bg-primary px-6 text-surface hover:bg-primary/90"
+                  className="rounded-full bg-accent px-6 text-surface hover:bg-accent-dark"
                 >
                   创建你的第一个项目
                 </Button>
@@ -158,7 +158,7 @@ export function ProjectsPage() {
                 {/* New Project Card */}
                 <button
                   onClick={() => setIsCreateDialogOpen(true)}
-                  className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface transition-all hover:border-primary hover:shadow-md"
+                  className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface transition-all hover:border-accent hover:shadow-md"
                   style={{ height: 'calc(8rem + 68px)' }}
                 >
                   <Plus className="mb-2 h-6 w-6 text-muted" />
@@ -169,7 +169,7 @@ export function ProjectsPage() {
                 {projects.map((project) => (
                   <div
                     key={project.id}
-                    className="group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-surface transition-all hover:border-primary hover:shadow-md"
+                    className="group relative cursor-pointer overflow-hidden rounded-xl border border-border bg-surface transition-all hover:border-accent hover:shadow-md"
                     onClick={() => navigate(`/editor/${project.id}`)}
                   >
                     {/* Action Buttons - 右上角 */}
@@ -277,7 +277,7 @@ export function ProjectsPage() {
             <Button
               onClick={handleRename}
               disabled={isRenaming || !newTitle.trim()}
-              className="rounded-full bg-primary text-surface hover:bg-primary/90"
+              className="rounded-full bg-accent text-white hover:bg-accent-dark"
             >
               {isRenaming ? '保存中...' : '保存'}
             </Button>

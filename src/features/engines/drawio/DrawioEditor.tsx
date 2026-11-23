@@ -338,7 +338,7 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
           {!isReady && !loadFailed && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/80">
               <div className="text-center">
-                <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-r-transparent mx-auto" />
+                <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-accent border-r-transparent mx-auto" />
                 <p className="text-sm text-muted">Loading Draw.io...</p>
               </div>
             </div>

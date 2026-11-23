@@ -1,35 +1,104 @@
 @import "tailwindcss";
 
-/* Modern Design System - Custom Theme */
+/*
+ * Design tokens.
+ *
+ * The palette and type scale follow the reference at
+ * https://thariqs.github.io/html-effectiveness/ — a warm, paper-like surface
+ * with a single clay accent, serif headings and monospace labels. The idea
+ * behind that work is that a page should be read, not skimmed: contrast
+ * carries the hierarchy, colour is used sparingly, and the type scale does
+ * most of the separating.
+ */
 @theme {
-  /* Colors */
-  --color-pure-black: #000000;
-  --color-deep-gray: #1a1a1a;
-  --color-background-warm: #FAF9F7;
-  --color-pure-white: #FFFFFF;
-  --color-border-light: #EAEAEA;
-  --color-text-muted: #888888;
-  --color-accent-orange: #FF6B35;
-  --color-accent-orange-light: #FFF4EE;
+  /* Palette */
+  --color-ivory: #faf9f5;
+  --color-slate: #141413;
+  --color-clay: #d97757;
+  --color-clay-dark: #c15f42;
+  --color-oat: #e3dacc;
+  --color-olive: #788c5d;
+  --color-gray-100: #f0eee6;
+  --color-gray-300: #d1cfc5;
+  --color-gray-500: #87867f;
+  --color-gray-700: #3d3d3a;
+  --color-white: #ffffff;
 
-  /* Semantic Color Mapping */
-  --color-primary: var(--color-deep-gray);
-  --color-secondary: var(--color-deep-gray);
-  --color-background: var(--color-background-warm);
-  --color-surface: var(--color-pure-white);
-  --color-border: var(--color-border-light);
-  --color-muted: var(--color-text-muted);
-  --color-accent: var(--color-accent-orange);
-  --color-accent-light: var(--color-accent-orange-light);
+  /* Semantic mapping — the names the components actually use */
+  --color-primary: var(--color-slate);
+  --color-secondary: var(--color-gray-700);
+  --color-background: var(--color-ivory);
+  --color-surface: var(--color-white);
+  --color-border: var(--color-gray-300);
+  --color-muted: var(--color-gray-500);
+  --color-accent: var(--color-clay);
+  --color-accent-dark: var(--color-clay-dark);
+  --color-accent-light: var(--color-oat);
+  --color-success: var(--color-olive);
+
+  /* Type scale */
+  --font-serif: ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+
+  /* Shape — the reference uses slightly heavier rules and softer corners */
+  --radius-panel: 12px;
+  --radius-row: 8px;
+  --border-width: 1.5px;
 }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 430;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--color-background);
   color: var(--color-primary);
+}
+
+/*
+ * Headings carry the serif voice of the reference. Sizes stay close to the
+ * scale used there so the hierarchy reads without shouting.
+ */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-primary);
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+/*
+ * Form labels are set in the monospace face, small and letter-spaced — the
+ * same treatment the reference gives its field labels. It makes the chrome
+ * recede and lets the content speak.
+ */
+label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
 }
 
 * {
@@ -38,4 +107,10 @@ body {
 
 #root {
   min-height: 100vh;
+}
+
+/* Keyboard focus stays visible on every interactive element. */
+:focus-visible {
+  outline: 2px solid var(--color-clay);
+  outline-offset: 2px;
 }

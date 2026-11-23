@@ -15,7 +15,7 @@ export function AppSidebar({ onCreateProject }: AppSidebarProps) {
       {/* New Project Button */}
       <button
         onClick={onCreateProject}
-        className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface transition-all hover:border-primary hover:shadow-md"
+        className="mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface transition-all hover:border-accent hover:shadow-md"
       >
         <Plus className="h-5 w-5 text-primary" />
       </button>

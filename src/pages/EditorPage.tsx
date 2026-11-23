@@ -225,8 +225,8 @@ export function EditorPage() {
     <TooltipProvider>
     <div className="flex h-screen flex-col bg-background">
       {/* Toolbar */}
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
-        <div className="flex items-center gap-4">
+      <header className="flex h-14 items-center justify-between gap-4 border-b border-border bg-surface px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
           <div className="relative" ref={menuRef}>
             <Button variant="ghost" size="icon" onClick={() => setIsMenuOpen(!isMenuOpen)}>
               <Menu className="h-4 w-4" />
@@ -257,7 +257,7 @@ export function EditorPage() {
               </div>
             )}
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             {isEditingTitle ? (
               <div className="flex items-center gap-2">
                 <Input
@@ -275,8 +275,8 @@ export function EditorPage() {
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <h1 className="font-medium text-primary">{currentProject.title}</h1>
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="min-w-0 truncate font-medium text-primary">{currentProject.title}</h1>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -297,7 +297,7 @@ export function EditorPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Export dropdown */}
           <DropdownMenu>
             <Tooltip>

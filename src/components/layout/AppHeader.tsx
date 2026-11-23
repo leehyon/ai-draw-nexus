@@ -4,7 +4,7 @@ export function AppHeader() {
   return (
     <header className="flex items-center justify-between px-8 py-4">
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
           <Palette className="h-4 w-4 text-surface" />
         </div>
         <span className="text-lg font-semibold text-primary">Sketchforge NG</span>

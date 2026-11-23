@@ -236,7 +236,7 @@ export const CanvasArea = forwardRef<CanvasAreaRef, CanvasAreaProps>(function Ca
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/80">
           <div className="text-center">
-            <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-r-transparent mx-auto" />
+            <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-accent border-r-transparent mx-auto" />
             <p className="text-sm text-muted">Generating diagram...</p>
           </div>
         </div>

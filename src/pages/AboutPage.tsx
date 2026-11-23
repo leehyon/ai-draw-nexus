@@ -5,7 +5,7 @@ export function AboutPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <AppSidebar />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col pl-20">
         <AppHeader />
         <div className="flex flex-1 items-start justify-center px-8 pt-12">
           <div className="w-full max-w-3xl space-y-8">

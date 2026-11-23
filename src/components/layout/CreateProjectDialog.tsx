@@ -108,8 +108,8 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                   onClick={() => setEngine(e.value)}
                   className={`flex-1 rounded-xl border p-3 text-sm transition-colors ${
                     engine === e.value
-                      ? 'border-primary bg-primary text-surface'
-                      : 'border-border bg-surface text-primary hover:border-primary'
+                      ? 'border-accent bg-accent-light text-primary'
+                      : 'border-border bg-surface text-primary hover:border-accent'
                   }`}
                 >
                   {e.label}
@@ -144,7 +144,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
           <Button
             onClick={handleCreate}
             disabled={isCreating}
-            className="rounded-full bg-primary text-surface hover:bg-primary/90"
+            className="rounded-full bg-accent text-white hover:bg-accent-dark"
           >
             {isCreating ? '创建中...' : '创建'}
           </Button>

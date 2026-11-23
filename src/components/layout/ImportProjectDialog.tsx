@@ -133,8 +133,8 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                   onClick={() => setEngine(e.value)}
                   className={`flex-1 rounded-xl border p-3 text-sm transition-colors ${
                     engine === e.value
-                      ? 'border-primary bg-primary text-surface'
-                      : 'border-border bg-surface text-primary hover:border-primary'
+                      ? 'border-accent bg-accent-light text-primary'
+                      : 'border-border bg-surface text-primary hover:border-accent'
                   }`}
                 >
                   {e.label}
@@ -154,7 +154,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 onClick={() => setImportMode('file')}
                 className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
                   importMode === 'file'
-                    ? 'border-b-2 border-primary text-primary'
+                    ? 'border-b-2 border-accent text-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
@@ -165,7 +165,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 onClick={() => setImportMode('text')}
                 className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors ${
                   importMode === 'text'
-                    ? 'border-b-2 border-primary text-primary'
+                    ? 'border-b-2 border-accent text-primary'
                     : 'text-muted hover:text-primary'
                 }`}
               >
@@ -186,7 +186,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 />
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface p-6 transition-colors hover:border-primary"
+                  className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface p-6 transition-colors hover:border-accent"
                 >
                   <Upload className="mb-2 h-8 w-8 text-muted" />
                   {selectedFile ? (
@@ -210,7 +210,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                   value={textContent}
                   onChange={(e) => setTextContent(e.target.value)}
                   placeholder="请粘贴图表代码内容..."
-                  className="h-32 w-full resize-none rounded-xl border border-border bg-surface p-3 text-sm text-primary placeholder:text-muted focus:border-primary focus:outline-none"
+                  className="h-32 w-full resize-none rounded-xl border border-border bg-surface p-3 text-sm text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                 />
               </div>
             )}
@@ -228,7 +228,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
           <Button
             onClick={handleImport}
             disabled={isSubmitDisabled()}
-            className="rounded-full bg-primary text-surface hover:bg-primary/90"
+            className="rounded-full bg-accent text-white hover:bg-accent-dark"
           >
             {isImporting ? '导入中...' : '导入'}
           </Button>

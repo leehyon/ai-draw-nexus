@@ -16,19 +16,19 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           // Base styles
           'inline-flex items-center justify-center font-medium transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
           'disabled:pointer-events-none disabled:opacity-50',
           // Variants
           {
-            // Default: solid black button
-            'bg-primary text-surface hover:bg-secondary': variant === 'default',
-            // Outline: thin border style (Monochrome)
-            'border border-primary bg-transparent text-primary hover:bg-primary hover:text-surface':
+            // Default: solid clay — the single accent the palette allows
+            'bg-accent text-white hover:bg-accent-dark': variant === 'default',
+            // Outline: thin border, fills on hover
+            'border border-accent bg-transparent text-accent hover:bg-accent hover:text-white':
               variant === 'outline',
             // Ghost: no border, subtle hover
-            'bg-transparent text-primary hover:bg-border': variant === 'ghost',
+            'bg-transparent text-primary hover:bg-accent-light': variant === 'ghost',
             // Link: text only
-            'bg-transparent text-primary underline-offset-4 hover:underline': variant === 'link',
+            'bg-transparent text-accent underline-offset-4 hover:underline': variant === 'link',
           },
           // Sizes
           {

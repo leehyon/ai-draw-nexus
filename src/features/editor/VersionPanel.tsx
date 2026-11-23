@@ -83,7 +83,7 @@ export function VersionPanel({ onClose }: VersionPanelProps) {
                 key={version.id}
                 className={`cursor-pointer border p-3 transition-colors ${
                   selectedId === version.id
-                    ? 'border-primary bg-background'
+                    ? 'border-accent bg-background'
                     : 'border-transparent hover:bg-background'
                 }`}
                 onClick={() => handleRestore(version)}

@@ -218,7 +218,7 @@ export function HomePage() {
       <AppSidebar onCreateProject={() => setIsCreateDialogOpen(true)} />
 
       {/* Main Content */}
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col pl-20">
         {/* Header */}
         <AppHeader />
 
@@ -240,10 +240,10 @@ export function HomePage() {
           {/* Logo & Slogan */}
           <div className="mb-8 flex flex-col items-center">
             <div className="mb-4 flex items-center gap-3">
-              {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+              {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent">
                 <Sparkles className="h-6 w-6 text-surface" />
               </div> */}
-              <h1 className="text-3xl font-bold text-primary">
+              <h1 className="text-3xl font-medium tracking-tight text-primary">
                 Sketchforge Next Generation
               </h1>
             </div>
@@ -326,7 +326,7 @@ export function HomePage() {
                   >
                     <Paperclip className="h-4 w-4" />
                     <span>上传附件</span>
-                    <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                    <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
                       可上传文档一键转化为草图，或上传截图复刻草图
                       <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-primary"></div>
                     </div>
@@ -342,7 +342,7 @@ export function HomePage() {
                     >
                       <Link className="h-4 w-4" />
                       <span>添加链接</span>
-                      <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                      <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
                         添加网页链接，AI 将解析内容生成草图
                         <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-primary"></div>
                       </div>
@@ -366,7 +366,7 @@ export function HomePage() {
                             }
                           }}
                           disabled={isParsingUrl}
-                          className="w-64 rounded border border-border bg-background px-2 py-1 text-sm outline-none focus:border-primary disabled:opacity-50"
+                          className="w-64 rounded border border-border bg-background px-2 py-1 text-sm outline-none focus:border-accent disabled:opacity-50"
                           autoFocus
                         />
                         <Button
@@ -448,7 +448,7 @@ export function HomePage() {
                 <Button
                   onClick={handleQuickStart}
                   disabled={!prompt.trim() || isLoading}
-                  className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm text-surface transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm text-surface transition-colors hover:bg-accent-dark disabled:opacity-50"
                 >
                   {isLoading ? (
                     <span>创建中...</span>
@@ -482,7 +482,7 @@ export function HomePage() {
                   key={index}
                   onClick={() => handleQuickAction(action)}
                   disabled={isLoading}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-all hover:border-primary hover:shadow-md disabled:opacity-50"
+                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
                 >
                   <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-background">
                     <action.icon className="h-5 w-5 text-accent" />
@@ -500,7 +500,7 @@ export function HomePage() {
               {/* New Project Card */}
               <button
                 onClick={() => setIsCreateDialogOpen(true)}
-                className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface transition-all hover:border-primary hover:shadow-md"
+                className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface transition-all hover:border-accent hover:shadow-md"
                 style={{ height: 'calc(6rem + 68px)' }}
               >
                 <Plus className="mb-2 h-6 w-6 text-muted" />
@@ -512,7 +512,7 @@ export function HomePage() {
                 <button
                   key={project.id}
                   onClick={() => navigate(`/editor/${project.id}`)}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all hover:border-primary hover:shadow-md"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all hover:border-accent hover:shadow-md"
                 >
                   <div className="flex h-24 items-center justify-center bg-background">
                     {project.thumbnail ? (
