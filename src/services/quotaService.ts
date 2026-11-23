@@ -8,7 +8,7 @@ const PASSWORD_STORAGE_KEY = 'ai-draw-access-password'
 const LLM_CONFIG_STORAGE_KEY = 'ai-draw-llm-config'
 
 export interface LLMConfig {
-  provider: string // 'openai' | 'anthropic'
+  provider: string // 'openai' | 'anthropic' | 'copilot'
   baseUrl: string
   apiKey: string
   modelId: string
@@ -152,9 +152,12 @@ export const quotaService = {
 
   /**
    * 是否已设置有效的 LLM 配置
+   * Copilot 的 endpoint 由后端按账号自动探测，所以只要有 token 即可。
    */
   hasLLMConfig(): boolean {
     const config = this.getLLMConfig()
-    return !!(config && config.apiKey && config.baseUrl)
+    if (!config || !config.apiKey) return false
+    if (config.provider === 'copilot') return true
+    return !!config.baseUrl
   },
 }

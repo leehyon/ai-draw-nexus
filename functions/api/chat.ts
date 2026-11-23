@@ -4,6 +4,7 @@ import { validateAccessPassword } from './_shared/auth'
 import { callOpenAI, callAnthropic } from './_shared/ai-providers'
 import { streamOpenAI } from './_shared/stream-openai'
 import { streamAnthropic } from './_shared/stream-anthropic'
+import { callCopilot, streamCopilot } from './_shared/copilot'
 
 interface PagesContext {
   request: Request
@@ -17,7 +18,6 @@ function createEffectiveEnv(env: Env, llmConfig?: LLMConfig): Env {
   if (!llmConfig || !llmConfig.apiKey) {
     return env
   }
-  console.log('llmConfig', llmConfig)
   return {
     AI_PROVIDER: llmConfig.provider || env.AI_PROVIDER,
     AI_BASE_URL: llmConfig.baseUrl || env.AI_BASE_URL,
@@ -63,6 +63,8 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
       switch (provider) {
         case 'anthropic':
           return streamAnthropic(messages, effectiveEnv, effectiveExempt)
+        case 'copilot':
+          return streamCopilot(messages, effectiveEnv, effectiveExempt)
         case 'openai':
         default:
           return streamOpenAI(messages, effectiveEnv, effectiveExempt)
@@ -73,6 +75,9 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
       switch (provider) {
         case 'anthropic':
           response = await callAnthropic(messages, effectiveEnv)
+          break
+        case 'copilot':
+          response = await callCopilot(messages, effectiveEnv)
           break
         case 'openai':
         default:

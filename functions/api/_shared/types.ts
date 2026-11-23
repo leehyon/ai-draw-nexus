@@ -4,6 +4,8 @@ export interface Env {
   AI_API_KEY: string
   AI_MODEL_ID: string
   ACCESS_PASSWORD?: string
+  /** Optional explicit Copilot host override (enterprise proxies, gateways). */
+  COPILOT_BASE_URL?: string
 }
 
 export interface LLMConfig {

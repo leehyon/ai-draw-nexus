@@ -56,7 +56,8 @@ export function ProfilePage() {
       showError('请输入 API Key')
       return
     }
-    if (!llmConfig.baseUrl.trim()) {
+    // Copilot 的 endpoint 由后端按账号自动探测，不需要手填地址。
+    if (llmConfig.provider !== 'copilot' && !llmConfig.baseUrl.trim()) {
       showError('请输入 API Base URL')
       return
     }
@@ -281,29 +282,34 @@ function LLMConfigSection({
           >
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
+            <option value="copilot">GitHub Copilot</option>
           </select>
         </div>
 
         {/* Base URL */}
         <div>
-          <label className="mb-1 block text-xs text-muted"> API地址</label>
+          <label className="mb-1 block text-xs text-muted">
+            {config.provider === 'copilot' ? 'API地址（留空自动探测）' : ' API地址'}
+          </label>
           <Input
             type="text"
             value={config.baseUrl}
             onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
-            placeholder="https://xxxxxxx/v1"
+            placeholder={config.provider === 'copilot' ? '留空即可自动探测' : 'https://xxxxxxx/v1'}
           />
         </div>
 
         {/* API Key */}
         <div>
-          <label className="mb-1 block text-xs text-muted">API Key</label>
+          <label className="mb-1 block text-xs text-muted">
+            {config.provider === 'copilot' ? 'GitHub Token' : 'API Key'}
+          </label>
           <div className="relative">
             <Input
               type={showApiKey ? 'text' : 'password'}
               value={config.apiKey}
               onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
-              placeholder="sk-..."
+              placeholder={config.provider === 'copilot' ? 'gho_... / github_pat_...' : 'sk-...'}
               className="pr-10"
             />
             <button
@@ -323,7 +329,7 @@ function LLMConfigSection({
             type="text"
             value={config.modelId}
             onChange={(e) => setConfig({ ...config, modelId: e.target.value })}
-            placeholder=""
+            placeholder={config.provider === 'copilot' ? 'gpt-4.1 / gpt-6-luna' : ''}
           />
         </div>
 

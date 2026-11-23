@@ -3,6 +3,11 @@ import fetch from 'node-fetch'
 import bodyParser from 'body-parser'
 import fs from 'fs'
 import path from 'path'
+import { callOpenAI, callAnthropic } from '../../functions/api/_shared/ai-providers.ts'
+import { streamOpenAI } from '../../functions/api/_shared/stream-openai.ts'
+import { streamAnthropic } from '../../functions/api/_shared/stream-anthropic.ts'
+import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
+import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
 // Load .dev.vars into process.env when running the local Express server.
 // This mirrors README instructions for local development.
@@ -66,6 +71,32 @@ function setCors(res: express.Response) {
   Object.entries(corsHeaders).forEach(([k, v]) => res.setHeader(k, v as string))
 }
 
+/**
+ * Pipes a Web `Response` (as produced by the shared provider adapters) into an
+ * Express response, so the local backend serves the same SSE contract as the
+ * Cloudflare Pages Function.
+ */
+async function pipeWebResponse(upstream: Response, res: express.Response): Promise<void> {
+  res.status(upstream.status)
+  upstream.headers.forEach((value, key) => {
+    if (key.toLowerCase() !== 'content-length') res.setHeader(key, value)
+  })
+  if (!upstream.body) {
+    res.end()
+    return
+  }
+  const reader = upstream.body.getReader()
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      res.write(Buffer.from(value))
+    }
+  } finally {
+    res.end()
+  }
+}
+
 app.options('/api/*', (_req, res) => {
   setCors(res)
   res.sendStatus(204)
@@ -95,42 +126,36 @@ app.post('/api/chat', async (req, res) => {
     if (!effectiveEnv.AI_BASE_URL) {
       if (provider === 'anthropic') {
         effectiveEnv.AI_BASE_URL = 'https://api.anthropic.com/v1'
-      } else {
+      } else if (provider !== 'copilot') {
         effectiveEnv.AI_BASE_URL = 'https://api.openai.com/v1'
       }
     }
 
+    // Every provider goes through the same adapters the Cloudflare Pages
+    // Function uses, so local dev and production cannot disagree about which
+    // provider answers or how the stream is shaped.
+    const sharedEnv = effectiveEnv as unknown as Env
+    const messages = (body.messages || []) as Message[]
+
+    if (body.stream) {
+      const upstream =
+        provider === 'anthropic'
+          ? await streamAnthropic(messages, sharedEnv, false)
+          : provider === 'copilot'
+            ? await streamCopilot(messages, sharedEnv, false)
+            : await streamOpenAI(messages, sharedEnv, false)
+      return pipeWebResponse(upstream, res)
+    }
+
+    let content: string
     if (provider === 'anthropic') {
-      if (!effectiveEnv.AI_API_KEY) {
-        return res.status(400).json({ error: 'Anthropic API key not configured (AI_API_KEY)' })
-      }
-      const resp = await fetch(`${effectiveEnv.AI_BASE_URL}/messages`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': effectiveEnv.AI_API_KEY || '',
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({ model: effectiveEnv.AI_MODEL_ID, messages: body.messages }),
-      })
-      const data = await resp.json()
-      return res.json({ content: data.content?.[0]?.text || '' })
+      content = await callAnthropic(messages, sharedEnv)
+    } else if (provider === 'copilot') {
+      content = await callCopilot(messages, sharedEnv)
+    } else {
+      content = await callOpenAI(messages, sharedEnv)
     }
-
-    if (!effectiveEnv.AI_API_KEY) {
-      return res.status(400).json({ error: 'OpenAI API key not configured (AI_API_KEY)' })
-    }
-
-    const resp = await fetch(`${effectiveEnv.AI_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${effectiveEnv.AI_API_KEY || ''}`,
-      },
-      body: JSON.stringify({ model: effectiveEnv.AI_MODEL_ID, messages: body.messages }),
-    })
-    const data = await resp.json()
-    return res.json({ content: data.choices?.[0]?.message?.content || '' })
+    return res.json({ content })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: err instanceof Error ? err.message : 'Internal error' })
@@ -158,5 +183,5 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
 })
 
-const port = process.env.LOCAL_API_PORT ? Number(process.env.LOCAL_API_PORT) : 5173
+const port = process.env.LOCAL_API_PORT ? Number(process.env.LOCAL_API_PORT) : 8790
 app.listen(port, () => console.log(`Local API server listening on http://localhost:${port}`))

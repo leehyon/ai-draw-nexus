@@ -1,6 +1,6 @@
 import type { Env, Message } from './types'
-import { corsHeaders } from './cors'
-import { convertContentPartsToAnthropic } from './ai-providers'
+import { corsHeaders } from './cors.ts'
+import { convertContentPartsToAnthropic } from './ai-providers.ts'
 
 export async function streamAnthropic(messages: Message[], env: Env, exempt: boolean = false): Promise<Response> {
   const baseUrl = env.AI_BASE_URL
