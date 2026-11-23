@@ -4,6 +4,8 @@ import type { DrawIoEmbedRef, EventExport, EventSave, EventAutoSave } from 'reac
 import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
+import { Button } from '@/components/ui/Button'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 
 type ExportFormat = 'svg' | 'png'
 
@@ -31,11 +33,21 @@ export interface DrawioEditorRef {
 
 const DRAWIO_BASE_URL = import.meta.env.VITE_DRAWIO_BASE_URL || 'https://embed.diagrams.net'
 
+/**
+ * How long to wait for the draw.io iframe to report that it loaded.
+ * The editor ships ~11 MB of JavaScript, so a slow link can take a while —
+ * but never forever.
+ */
+const LOAD_TIMEOUT_MS = 20000
+
 export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
   function DrawioEditor({ data, onChange, onExport, className, darkMode: _darkMode = false, ui = 'min' }, ref) {
     const drawioRef = useRef<DrawIoEmbedRef | null>(null)
     const [isReady, setIsReady] = useState(false)
     const [showCodePanel, setShowCodePanel] = useState(false)
+    // Bumping this remounts the iframe, which is how a failed load is retried.
+    const [iframeKey, setIframeKey] = useState(0)
+    const [loadFailed, setLoadFailed] = useState(false)
 
     // 跟踪初始 XML，只在首次加载时使用
     const initialXmlRef = useRef<string>(data)
@@ -212,6 +224,29 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
     // Handle drawio load event
     const handleLoad = useCallback(() => {
       setIsReady(true)
+      setLoadFailed(false)
+    }, [])
+
+    /**
+     * The draw.io editor lives in a cross-origin iframe. If that iframe never
+     * loads (blocked network, CDN failure, corporate proxy stripping the
+     * request), draw.io never posts its `load` event and the editor would spin
+     * forever. Give up after a timeout and offer a retry instead.
+     */
+    useEffect(() => {
+      if (isReady) return
+
+      const timer = setTimeout(() => {
+        setLoadFailed(true)
+      }, LOAD_TIMEOUT_MS)
+
+      return () => clearTimeout(timer)
+    }, [isReady, iframeKey])
+
+    const handleRetry = useCallback(() => {
+      setIsReady(false)
+      setLoadFailed(false)
+      setIframeKey((key) => key + 1)
     }, [])
 
     // Handle autosave event - 自动监听数值变化
@@ -254,16 +289,29 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
       if (isReady && drawioRef.current) {
         drawioRef.current.load({ xml: data })
         currentContentRef.current = data
+        pendingExternalLoadRef.current = null
       } else {
         // 如果还没准备好，标记待加载
         pendingExternalLoadRef.current = data
       }
     }, [data, isReady])
 
+    // iframe 就绪后，补上加载期间到达的内容（AI 生成可能早于 iframe 就绪）
+    useEffect(() => {
+      if (!isReady || !drawioRef.current) return
+      const pending = pendingExternalLoadRef.current
+      if (pending && pending !== currentContentRef.current) {
+        drawioRef.current.load({ xml: pending })
+        currentContentRef.current = pending
+      }
+      pendingExternalLoadRef.current = null
+    }, [isReady])
+
     return (
       <TooltipProvider>
         <div className={cn('relative h-full w-full', className)}>
           <DrawIoEmbed
+            key={iframeKey}
             ref={drawioRef}
             xml={initialXmlRef.current}
             baseUrl={DRAWIO_BASE_URL}
@@ -287,11 +335,31 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
             }}
 
           />
-          {!isReady && (
+          {!isReady && !loadFailed && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/80">
               <div className="text-center">
                 <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-primary border-r-transparent mx-auto" />
                 <p className="text-sm text-muted">Loading Draw.io...</p>
+              </div>
+            </div>
+          )}
+
+          {loadFailed && (
+            <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6">
+              <div className="max-w-md text-center">
+                <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-yellow-600 dark:text-yellow-400" />
+                <p className="mb-1 text-sm font-medium">Draw.io 编辑器加载失败</p>
+                <p className="mb-4 text-xs text-muted">
+                  无法连接到 {DRAWIO_BASE_URL}。这通常是因为 draw.io 的 CDN
+                  在当前网络下不可达（被墙、代理拦截或 CDN 故障）。
+                </p>
+                <Button variant="outline" size="sm" onClick={handleRetry}>
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                  重试
+                </Button>
+                <p className="mt-3 text-xs text-muted">
+                  也可以在 .env 中设置 VITE_DRAWIO_BASE_URL 指向自建的 draw.io 实例。
+                </p>
               </div>
             </div>
           )}
