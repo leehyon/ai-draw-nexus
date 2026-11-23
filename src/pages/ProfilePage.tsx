@@ -5,6 +5,7 @@ import { quotaService, type LLMConfig } from '@/services/quotaService'
 import { useToast } from '@/hooks/useToast'
 import { Settings, Eye, EyeOff, MessageCircle, Cpu } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { PROVIDERS, getProviderMeta, DEFAULT_PROVIDER } from '@/constants/providers'
 
 export function ProfilePage() {
   const [activeTab] = useState('settings')
@@ -57,7 +58,7 @@ export function ProfilePage() {
       return
     }
     // Copilot 的 endpoint 由后端按账号自动探测，不需要手填地址。
-    if (llmConfig.provider !== 'copilot' && !llmConfig.baseUrl.trim()) {
+    if (!getProviderMeta(llmConfig.provider).autoBaseUrl && !llmConfig.baseUrl.trim()) {
       showError('请输入 API Base URL')
       return
     }
@@ -68,7 +69,7 @@ export function ProfilePage() {
   const handleResetLLMConfig = () => {
     quotaService.clearLLMConfig()
     setLlmConfig({
-      provider: 'openai',
+      provider: DEFAULT_PROVIDER,
       baseUrl: '',
       apiKey: '',
       modelId: '',
@@ -83,7 +84,7 @@ export function ProfilePage() {
   return (
     <div className="flex min-h-screen bg-background">
       <AppSidebar />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col pl-20">
         <AppHeader />
         <div className="flex flex-1 items-start justify-center px-8 pt-12">
           <div className="w-full max-w-3xl rounded-xl border border-border bg-surface shadow-sm">
@@ -94,7 +95,7 @@ export function ProfilePage() {
                   <button
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                       activeTab === 'settings'
-                        ? 'bg-primary text-surface'
+                        ? 'bg-accent-light text-primary'
                         : 'text-muted hover:bg-background hover:text-primary'
                     }`}
                   >
@@ -168,7 +169,7 @@ function QuotaSection({ quotaUsed, quotaTotal, quotaPercentage, hasPassword, has
         {/* 进度条 */}
         <div className="h-2 w-full overflow-hidden rounded-full bg-background">
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
+            className="h-full rounded-full bg-accent transition-all duration-300"
             style={{ width: `${quotaPercentage}%` }}
           />
         </div>
@@ -265,6 +266,20 @@ function LLMConfigSection({
   onSave,
   onReset,
 }: LLMConfigSectionProps) {
+  const meta = getProviderMeta(config.provider)
+
+  // Switching provider swaps in that provider's endpoint, unless the user has
+  // already typed a custom one.
+  const handleProviderChange = (provider: string) => {
+    const next = getProviderMeta(provider)
+    const isCustomBaseUrl = config.baseUrl && !PROVIDERS.some((p) => p.defaultBaseUrl === config.baseUrl)
+    setConfig({
+      ...config,
+      provider,
+      baseUrl: isCustomBaseUrl ? config.baseUrl : next.defaultBaseUrl,
+    })
+  }
+
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
@@ -277,39 +292,39 @@ function LLMConfigSection({
           <label className="mb-1 block text-xs text-muted">API类型</label>
           <select
             value={config.provider}
-            onChange={(e) => setConfig({ ...config, provider: e.target.value })}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-primary focus:outline-none"
+            onChange={(e) => handleProviderChange(e.target.value)}
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none"
           >
-            <option value="openai">OpenAI</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="copilot">GitHub Copilot</option>
+            {PROVIDERS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
           </select>
         </div>
 
         {/* Base URL */}
         <div>
           <label className="mb-1 block text-xs text-muted">
-            {config.provider === 'copilot' ? 'API地址（留空自动探测）' : ' API地址'}
+            {meta.autoBaseUrl ? 'API地址（留空自动探测）' : ' API地址'}
           </label>
           <Input
             type="text"
             value={config.baseUrl}
             onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
-            placeholder={config.provider === 'copilot' ? '留空即可自动探测' : 'https://xxxxxxx/v1'}
+            placeholder={meta.baseUrlPlaceholder}
           />
         </div>
 
         {/* API Key */}
         <div>
-          <label className="mb-1 block text-xs text-muted">
-            {config.provider === 'copilot' ? 'GitHub Token' : 'API Key'}
-          </label>
+          <label className="mb-1 block text-xs text-muted">{meta.keyLabel}</label>
           <div className="relative">
             <Input
               type={showApiKey ? 'text' : 'password'}
               value={config.apiKey}
               onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
-              placeholder={config.provider === 'copilot' ? 'gho_... / github_pat_...' : 'sk-...'}
+              placeholder={meta.keyPlaceholder}
               className="pr-10"
             />
             <button
@@ -329,7 +344,7 @@ function LLMConfigSection({
             type="text"
             value={config.modelId}
             onChange={(e) => setConfig({ ...config, modelId: e.target.value })}
-            placeholder={config.provider === 'copilot' ? 'gpt-4.1 / gpt-6-luna' : ''}
+            placeholder={meta.defaultModelId}
           />
         </div>
 

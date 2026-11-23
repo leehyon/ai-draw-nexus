@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import type { EngineType } from '@/types'
 
+export * from './providers'
+
 export const ENGINES: { value: EngineType; label: string }[] = [
   { value: 'mermaid', label: 'Mermaid' },
   { value: 'excalidraw', label: 'Excalidraw' },

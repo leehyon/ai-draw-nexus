@@ -2,13 +2,14 @@
  * 配额管理服务
  * 管理每日使用配额和访问密码
  */
+import { getProviderMeta } from '@/constants/providers'
 
 const QUOTA_STORAGE_KEY = 'ai-draw-quota'
 const PASSWORD_STORAGE_KEY = 'ai-draw-access-password'
 const LLM_CONFIG_STORAGE_KEY = 'ai-draw-llm-config'
 
 export interface LLMConfig {
-  provider: string // 'openai' | 'anthropic' | 'copilot'
+  provider: string // 'openai' | 'deepseek' | 'kimi' | 'copilot'
   baseUrl: string
   apiKey: string
   modelId: string
@@ -157,7 +158,7 @@ export const quotaService = {
   hasLLMConfig(): boolean {
     const config = this.getLLMConfig()
     if (!config || !config.apiKey) return false
-    if (config.provider === 'copilot') return true
+    if (getProviderMeta(config.provider).autoBaseUrl) return true
     return !!config.baseUrl
   },
 }
