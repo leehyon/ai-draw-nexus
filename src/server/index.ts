@@ -1,7 +1,6 @@
 import express from 'express'
 import fetch from 'node-fetch'
 import bodyParser from 'body-parser'
-import fs from 'fs'
 import path from 'path'
 import { callOpenAI, callAnthropic } from '../../functions/api/_shared/ai-providers.ts'
 import { streamOpenAI } from '../../functions/api/_shared/stream-openai.ts'
@@ -9,27 +8,16 @@ import { streamAnthropic } from '../../functions/api/_shared/stream-anthropic.ts
 import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
-// Load .dev.vars into process.env when running the local Express server.
-// This mirrors README instructions for local development.
+// Load .env into process.env when running the local Express server.
+// Node's own loader is used, so the format matches what Vite and Wrangler
+// read. Variables already present in the environment win over the file.
 try {
-  const devVarsPath = path.resolve(process.cwd(), '.dev.vars')
-  if (fs.existsSync(devVarsPath)) {
-    const raw = fs.readFileSync(devVarsPath, 'utf8')
-    raw.split(/\r?\n/).forEach((line) => {
-      const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
-      if (!match) return
-      const key = match[1]
-      let val = match[2] || ''
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-        val = val.slice(1, -1)
-      }
-      if (process.env[key] === undefined) {
-        process.env[key] = val
-      }
-    })
-  }
+  process.loadEnvFile(path.resolve(process.cwd(), '.env'))
 } catch (e) {
-  console.warn('Failed to load .dev.vars:', e instanceof Error ? e.message : e)
+  const code = (e as NodeJS.ErrnoException)?.code
+  if (code !== 'ENOENT') {
+    console.warn('Failed to load .env:', e instanceof Error ? e.message : e)
+  }
 }
 
 // Inline minimal CORS headers (matching Cloudflare functions)

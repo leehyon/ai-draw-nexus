@@ -77,7 +77,10 @@ Cloudflare Pages Functions (`functions/api/`):
 
 ## Environment Setup
 
-Create `.dev.vars` file in root directory for local development:
+Copy `.env.example` to `.env` in the root directory for local development:
+```bash
+cp .env.example .env
+```
 ```env
 AI_API_KEY=your-api-key
 AI_BASE_URL=https://api.openai.com/v1
@@ -85,11 +88,19 @@ AI_PROVIDER=openai
 AI_MODEL_ID=gpt-4o-mini
 ```
 
+A single `.env` is read by Vite, by Wrangler Pages (local development) and by the local
+Express backend. It is git-ignored. Only `VITE_`-prefixed variables reach the browser
+bundle, so backend secrets must never carry that prefix.
+
+Note: reading `.env` in `wrangler pages dev` requires **wrangler 4** — wrangler 3 only
+reads `.dev.vars`. The repo pins `wrangler@^4` for this reason. Production secrets are
+unaffected and still go through `wrangler pages secret put`.
+
 ### GitHub Copilot as the model backend
 
 `AI_PROVIDER=copilot` makes the app use a GitHub Copilot seat instead of a separate LLM
 API key. Run the helper to find a token on this machine, verify it against the live API,
-and write `.dev.vars`:
+and merge the settings into `.env`:
 
 ```bash
 node scripts/setup-copilot.mjs

@@ -90,7 +90,11 @@ pnpm install
 
 ### 2. Configure Environment Variables
 
-Create a `.dev.vars` file in the root directory:
+Copy `.env.example` to `.env` in the root directory and edit it:
+
+```bash
+cp .env.example .env
+```
 
 ```env
 AI_API_KEY=your-api-key
@@ -101,11 +105,15 @@ AI_MODEL_ID=gpt-4o-mini
 
 > Supports OpenAI, Anthropic, GitHub Copilot, and other OpenAI-compatible services
 
+The single `.env` file is read by Vite, by Wrangler Pages (local development) and by the
+local Express backend. `.env` is git-ignored. Variables prefixed with `VITE_` are exposed to
+the browser bundle — never put a secret behind that prefix.
+
 #### Using a GitHub Copilot seat
 
 No separate LLM API key is needed — a Copilot seat (Pro / Pro+ / Business) can serve as the
 model backend. The helper finds a token on this machine, verifies it against the live API,
-and writes `.dev.vars` for you:
+and merges the settings into `.env`:
 
 ```bash
 node scripts/setup-copilot.mjs
@@ -113,14 +121,16 @@ node scripts/setup-copilot.mjs
 
 It reads the token from `GITHUB_COPILOT_TOKEN`, `GITHUB_TOKEN`, `~/.copilot/config.json`,
 or `gh auth token` — the token is never printed and never pasted into a chat window. The
-generated `.dev.vars` holds:
+relevant part of the generated `.env` looks like:
 
 ```env
 AI_PROVIDER=copilot
 AI_BASE_URL=https://api.business.githubcopilot.com
 AI_API_KEY=gho_xxx
-AI_MODEL_ID=gpt-4.1
+AI_MODEL_ID=gpt-6-luna
 ```
+
+Existing `VITE_*` settings in `.env` are preserved.
 
 Notes:
 

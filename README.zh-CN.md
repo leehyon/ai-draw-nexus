@@ -88,7 +88,11 @@ pnpm install
 
 ### 2. 配置环境变量
 
-在根目录下创建 `.dev.vars` 文件：
+把 `.env.example` 复制为根目录下的 `.env` 再按需修改：
+
+```bash
+cp .env.example .env
+```
 
 ```env
 AI_API_KEY=your-api-key
@@ -99,24 +103,29 @@ AI_MODEL_ID=gpt-4o-mini
 
 > 支持 OpenAI、Anthropic、GitHub Copilot 及其他兼容 OpenAI 格式的服务
 
+Vite、Wrangler Pages（本地开发）与本地 Express 后端读的是同一个 `.env`。该文件已被
+git 忽略。带 `VITE_` 前缀的变量会被打进前端产物，密钥绝不能加这个前缀。
+
 #### 使用 GitHub Copilot 席位
 
 不需要单独的 LLM API Key —— Copilot 席位（Pro / Pro+ / Business）可以直接作为模型后端。
-辅助脚本会在本机找到可用 token、向线上接口验证一次，然后写好 `.dev.vars`：
+辅助脚本会在本机找到可用 token、向线上接口验证一次，然后把配置合并进 `.env`：
 
 ```bash
 node scripts/setup-copilot.mjs
 ```
 
 脚本依次读取 `GITHUB_COPILOT_TOKEN`、`GITHUB_TOKEN`、`~/.copilot/config.json`、`gh auth token`；
-token 不会被打印，也不需要粘贴到聊天窗口里。生成的 `.dev.vars` 内容形如：
+token 不会被打印，也不需要粘贴到聊天窗口里。生成的 `.env` 中相关部分形如：
 
 ```env
 AI_PROVIDER=copilot
 AI_BASE_URL=https://api.business.githubcopilot.com
 AI_API_KEY=gho_xxx
-AI_MODEL_ID=gpt-4.1
+AI_MODEL_ID=gpt-6-luna
 ```
+
+`.env` 里已有的 `VITE_*` 配置会完整保留。
 
 说明：
 
