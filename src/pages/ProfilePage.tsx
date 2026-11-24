@@ -10,7 +10,6 @@ import {
   FORMATS,
   getProviderMeta,
   getFormatMeta,
-  isKnownBaseUrl,
   isKnownModelId,
   CUSTOM_BASE_URL_PLACEHOLDERS,
   DEFAULT_PROVIDER,
@@ -282,25 +281,20 @@ function LLMConfigSection({
   const meta = getProviderMeta(config.provider)
   const formatMeta = getFormatMeta(config.format)
 
-  // The endpoint decides whether the protocol has to be stated. A vendor's
-  // own endpoint speaks a known protocol, so no choice is needed. Point the
-  // address somewhere else and the protocol is no longer guessable, so the
-  // picker appears.
-  const usesCustomEndpoint = !!config.baseUrl && config.baseUrl !== meta.defaultBaseUrl
-  const showFormat = meta.supportsFormat && usesCustomEndpoint
+  // Only the custom entry has a free-form endpoint, and only there is the
+  // protocol no longer known up front.
+  const showFormat = meta.selectableFormat
 
-  // Switching provider swaps in that provider's endpoint, model and native
-  // protocol. A URL the user typed is kept, since it may point at a gateway
-  // that serves several vendors.
+  // Switching provider swaps in that provider's endpoint and protocol. The
+  // custom entry starts blank so the user can type the endpoint.
   const handleProviderChange = (provider: string) => {
     const next = getProviderMeta(provider)
-    const keepCustomBaseUrl = !isKnownBaseUrl(config.baseUrl)
     const keepCustomModel = !!config.modelId && !isKnownModelId(config.modelId)
     setConfig({
       ...config,
       provider,
       format: next.nativeFormat,
-      baseUrl: keepCustomBaseUrl ? config.baseUrl : next.defaultBaseUrl,
+      baseUrl: next.defaultBaseUrl,
       modelId: keepCustomModel ? config.modelId : '',
     })
   }
@@ -309,18 +303,6 @@ function LLMConfigSection({
   // a vendor, so the user picks it.
   const handleFormatChange = (format: LLMFormat) => {
     setConfig({ ...config, format })
-  }
-
-  // Editing the address may take it off the vendor's endpoint, which brings
-  // the protocol picker back.
-  const handleBaseUrlChange = (baseUrl: string) => {
-    const next = getProviderMeta(config.provider)
-    const stillVendorEndpoint = baseUrl === next.defaultBaseUrl
-    setConfig({
-      ...config,
-      baseUrl,
-      format: stillVendorEndpoint ? next.nativeFormat : config.format,
-    })
   }
 
   return (
@@ -373,11 +355,20 @@ function LLMConfigSection({
           <Input
             type="text"
             value={config.baseUrl}
-            onChange={(e) => handleBaseUrlChange(e.target.value)}
+            onChange={
+              meta.editableBaseUrl
+                ? (e) => setConfig({ ...config, baseUrl: e.target.value })
+                : undefined
+            }
+            readOnly={!meta.editableBaseUrl}
             placeholder={
               showFormat ? CUSTOM_BASE_URL_PLACEHOLDERS[config.format] : meta.baseUrlPlaceholder
             }
+            className={meta.editableBaseUrl ? undefined : 'bg-muted/40 text-muted'}
           />
+          {!meta.editableBaseUrl && !meta.autoBaseUrl && (
+            <p className="mt-1 text-xs text-muted">该服务商的地址固定，如需自建网关请选「自定义」</p>
+          )}
         </div>
 
         {/* API Key */}

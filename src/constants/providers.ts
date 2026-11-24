@@ -1,22 +1,17 @@
 /**
  * Provider metadata for the custom LLM configuration.
  *
- * A custom endpoint is described by two things, but the user only has to
- * choose one of them:
- *
- * - **Provider** — which service you talk to. Every vendor speaks a
- *   specific protocol natively: OpenAI-compatible services speak
- *   `/chat/completions`, Anthropic speaks `/messages`. The vendor therefore
- *   carries its own format, and no format picker is shown for it.
- * - **Format** — only needed for a **custom** endpoint, where the protocol
- *   cannot be inferred from the vendor. This is the one case where the
- *   picker appears.
+ * A named vendor has a fixed endpoint and a fixed protocol, so the form
+ * shows its address without letting it be changed and does not ask about
+ * the protocol at all. The **custom** entry is the one that takes a
+ * different endpoint, and only there does the protocol have to be stated,
+ * because it cannot be inferred.
  *
  * GitHub Copilot differs: its endpoint is detected per account by the
  * backend and it speaks its own protocol, so it needs neither.
  */
 
-export type LLMProvider = 'openai' | 'deepseek' | 'copilot'
+export type LLMProvider = 'openai' | 'deepseek' | 'copilot' | 'custom'
 
 export type LLMFormat = 'openai' | 'anthropic'
 
@@ -40,11 +35,16 @@ export interface ProviderMeta {
   /** Whether the endpoint may be left empty. */
   autoBaseUrl: boolean
   /**
-   * Whether the wire protocol can be chosen for this vendor. A vendor with a
-   * fixed protocol does not need it; the picker appears for it only once the
-   * endpoint has been pointed somewhere else.
+   * Whether the endpoint can be typed in. A named vendor has a fixed
+   * endpoint, so its field is shown but not editable; only the custom entry
+   * lets the user point the app somewhere else.
    */
-  supportsFormat: boolean
+  editableBaseUrl: boolean
+  /**
+   * Whether the wire protocol has to be stated. A named vendor speaks a
+   * known protocol, so only the custom entry needs the choice.
+   */
+  selectableFormat: boolean
 }
 
 export interface FormatMeta {
@@ -78,7 +78,8 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     baseUrlPlaceholder: 'https://api.openai.com/v1',
     autoBaseUrl: false,
-    supportsFormat: true,
+    editableBaseUrl: false,
+    selectableFormat: false,
   },
   {
     id: 'deepseek',
@@ -90,7 +91,8 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     baseUrlPlaceholder: 'https://api.deepseek.com',
     autoBaseUrl: false,
-    supportsFormat: true,
+    editableBaseUrl: false,
+    selectableFormat: false,
   },
   {
     id: 'copilot',
@@ -102,7 +104,21 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'gho_... / github_pat_...',
     baseUrlPlaceholder: '留空即可自动探测',
     autoBaseUrl: true,
-    supportsFormat: false,
+    editableBaseUrl: false,
+    selectableFormat: false,
+  },
+  {
+    id: 'custom',
+    label: '自定义',
+    nativeFormat: 'openai',
+    defaultBaseUrl: '',
+    defaultModelId: '',
+    keyLabel: 'API Key',
+    keyPlaceholder: 'sk-...',
+    baseUrlPlaceholder: 'https://your-gateway.example.com/v1',
+    autoBaseUrl: false,
+    editableBaseUrl: true,
+    selectableFormat: true,
   },
 ]
 

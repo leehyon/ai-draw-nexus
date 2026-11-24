@@ -143,17 +143,20 @@ export const quotaService = {
     if (!stored) return null
     try {
       const parsed = JSON.parse(stored) as Partial<LLMConfig>
-      // A config saved while there was a separate "custom" provider keeps
-      // its endpoint and protocol; the provider becomes the default one and
-      // the endpoint, being off the vendor's own, still brings the format
-      // picker back.
-      const provider = PROVIDERS.some((p) => p.id === parsed.provider)
-        ? parsed.provider!
-        : DEFAULT_PROVIDER
+      let provider = PROVIDERS.some((p) => p.id === parsed.provider) ? parsed.provider! : DEFAULT_PROVIDER
+      let baseUrl = parsed.baseUrl || ''
+
+      // A named vendor's endpoint is fixed, so a config that points one
+      // somewhere else becomes a custom endpoint and keeps its address.
+      const meta = getProviderMeta(provider)
+      if (meta.editableBaseUrl === false && meta.autoBaseUrl === false && baseUrl && baseUrl !== meta.defaultBaseUrl) {
+        provider = 'custom'
+      }
+
       return {
         provider,
         format: parsed.format || DEFAULT_FORMAT,
-        baseUrl: parsed.baseUrl || '',
+        baseUrl,
         apiKey: parsed.apiKey || '',
         modelId: parsed.modelId || '',
       }

@@ -187,15 +187,17 @@ pnpm run pages:deploy
 
 ### 支持的 AI 服务
 
-每个服务商使用固定的协议，所以用它自己的地址时不会让你挑接口格式：
+每个服务商的地址和协议都是固定的，所以界面里地址是灰色不可改的，
+也不会让你挑接口格式：
 
 | 服务商 | AI_PROVIDER | AI_BASE_URL | AI_API_FORMAT | 推荐模型 |
 |--------|-------------|-------------|---------------|----------|
 | OpenAI | openai | https://api.openai.com/v1 | openai | gpt-5 |
 | DeepSeek | deepseek | https://api.deepseek.com | openai | deepseek-chat |
 | GitHub Copilot | copilot | 自动探测 | — | gpt-4.1 / gpt-6-luna |
+| 自定义 | custom | 你自己的地址 | openai 或 anthropic | - |
 
-把地址换成别的地方后，协议就无从推断，界面会弹出「接口格式」下拉，
+要指向别的端点就选「自定义」。只有这时协议才需要指定，因为无从推断，
 由 `AI_API_FORMAT` 决定用哪一种：
 
 | 接口格式 | AI_API_FORMAT | 请求 | 认证头 |

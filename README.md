@@ -194,18 +194,20 @@ pnpm run pages:deploy
 
 ### Supported AI Services
 
-Each provider speaks a fixed protocol, so the profile page does not ask about
-it while you use that provider's own endpoint:
+Each provider has a fixed endpoint and a fixed protocol, so the profile page
+shows the address without letting it be changed and does not ask about the
+protocol at all:
 
 | Provider | AI_PROVIDER | AI_BASE_URL | AI_API_FORMAT | Recommended Models |
 |----------|-------------|-------------|---------------|-------------------|
 | OpenAI | openai | https://api.openai.com/v1 | openai | gpt-5 |
 | DeepSeek | deepseek | https://api.deepseek.com | openai | deepseek-chat |
 | GitHub Copilot | copilot | auto-detected | — | gpt-4.1 / gpt-6-luna |
+| Custom | custom | your endpoint | openai or anthropic | - |
 
-Point the address at some other endpoint and the protocol is no longer
-guessable, so an interface-format picker appears. `AI_API_FORMAT` then decides
-which one:
+Pick **Custom** to point the app at a different endpoint. Only then does the
+protocol have to be stated, since it cannot be inferred. `AI_API_FORMAT`
+decides which one:
 
 | Format | AI_API_FORMAT | Request | Auth header |
 |--------|---------------|---------|-------------|
