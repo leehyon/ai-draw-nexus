@@ -172,8 +172,10 @@ async function main() {
     const enabled = models.filter((m) => m.enabled)
     console.log(`\nmodels: ${enabled.length} enabled of ${models.length}`)
     for (const m of enabled.sort((a, b) => a.id.localeCompare(b.id))) {
-      const family = m.endpoints.includes('/responses') ? 'responses' : 'chat/completions'
-      console.log(`  ${m.id.padEnd(28)} ${family}`)
+      // The app speaks only the Responses API, so a model served by
+      // /chat/completions cannot be used.
+      const usable = m.endpoints.includes('/responses')
+      console.log(`  ${m.id.padEnd(28)} ${usable ? 'responses' : '(chat/completions only — not usable)'}`)
     }
     if (!models.some((m) => m.id === MODEL)) {
       console.log(`\n! model "${MODEL}" is not in the enabled list — pick one of the ids above.`)

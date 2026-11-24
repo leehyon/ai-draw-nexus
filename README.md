@@ -138,9 +138,9 @@ Notes:
 - **The endpoint is account-scoped.** The backend re-detects the host for the account, so
   `AI_BASE_URL` is only a cached value. Set `COPILOT_BASE_URL` to override it (enterprise
   proxies, gateways).
-- **Models are split across two endpoint families.** `gpt-4.1` / `gpt-4o` / `gemini-*` are
-  served by `/chat/completions`; `gpt-6-*` / `gpt-5.6-*` / `grok-*` by `/responses`. The
-  backend resolves the family from the account's model list, so any enabled model id works.
+- **Only the Responses API is served.** The app speaks that one protocol, so every request
+  goes to `/responses`. The models that only live on `/chat/completions` (`gpt-4.1` /
+  `gpt-4o` / `gemini-*`) cannot be used — pick a `gpt-5` or newer model.
 - **Run `node scripts/setup-copilot.mjs --print`** to get the `wrangler pages secret put`
   commands for production instead of writing a local file.
 
@@ -194,27 +194,24 @@ pnpm run pages:deploy
 
 ### Supported AI Services
 
-Each provider has a fixed endpoint and a fixed protocol, so the profile page
-shows the address without letting it be changed and does not ask about the
-protocol at all:
+The app speaks one protocol — the OpenAI Responses API — so a provider only has
+to say where its endpoint is. A named vendor has a fixed endpoint, so the
+profile page shows the address without letting it be changed:
 
-| Provider | AI_PROVIDER | AI_BASE_URL | AI_API_FORMAT | Recommended Models |
-|----------|-------------|-------------|---------------|-------------------|
-| OpenAI | openai | https://api.openai.com/v1 | openai | gpt-5 |
-| DeepSeek | deepseek | https://api.deepseek.com | openai | deepseek-chat |
-| GitHub Copilot | copilot | auto-detected | — | gpt-4.1 / gpt-6-luna |
-| Custom | custom | your endpoint | openai or anthropic | - |
+| Provider | AI_PROVIDER | AI_BASE_URL | Recommended Models |
+|----------|-------------|-------------|-------------------|
+| OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
+| DeepSeek | deepseek | https://api.deepseek.com | deepseek-chat |
+| GitHub Copilot | copilot | auto-detected | gpt-5 / gpt-6-luna |
+| Custom | custom | your endpoint | - |
 
-Pick **Custom** to point the app at a different endpoint. Only then does the
-protocol have to be stated, since it cannot be inferred. `AI_API_FORMAT`
-decides which one:
+Every request goes to `POST {baseUrl}/responses` with `Authorization: Bearer`.
+Pick **Custom** to point the app at a different endpoint.
 
-| Format | AI_API_FORMAT | Request | Auth header |
-|--------|---------------|---------|-------------|
-| OpenAI compatible | openai (default) | `POST {baseUrl}/chat/completions` | `Authorization: Bearer` |
-| Anthropic compatible | anthropic | `POST {baseUrl}/messages` | `x-api-key` |
-
-GitHub Copilot speaks its own protocol, so `AI_API_FORMAT` does not apply to it.
+GitHub Copilot speaks the same protocol but discovers its endpoint and
+credential per account, so it has its own adapter. The models that only live
+on `/chat/completions` (gpt-4o, gpt-4.1, the gemini-*) are not reachable —
+use a gpt-5 or newer model.
 
 ## Tech Stack
 

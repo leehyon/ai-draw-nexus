@@ -6,8 +6,6 @@ import {
   getProviderMeta,
   PROVIDERS,
   DEFAULT_PROVIDER,
-  DEFAULT_FORMAT,
-  type LLMFormat,
 } from '@/constants/providers'
 
 const QUOTA_STORAGE_KEY = 'ai-draw-quota'
@@ -15,9 +13,7 @@ const PASSWORD_STORAGE_KEY = 'ai-draw-access-password'
 const LLM_CONFIG_STORAGE_KEY = 'ai-draw-llm-config'
 
 export interface LLMConfig {
-  provider: string // 'openai' | 'deepseek' | 'copilot'
-  /** Wire protocol of the endpoint: 'openai' (chat/completions) or 'anthropic' (messages). */
-  format: LLMFormat
+  provider: string // 'openai' | 'deepseek' | 'copilot' | 'custom'
   baseUrl: string
   apiKey: string
   modelId: string
@@ -135,8 +131,8 @@ export const quotaService = {
   /**
    * 获取存储的 LLM 配置
    *
-   * Configs saved before the format field existed have no `format` key, so it
-   * is filled in here rather than reaching the backend as undefined.
+   * Configs saved before the protocol field existed are read as they are;
+   * the backend speaks one protocol now, so there is nothing to fill in.
    */
   getLLMConfig(): LLMConfig | null {
     const stored = localStorage.getItem(LLM_CONFIG_STORAGE_KEY)
@@ -155,7 +151,6 @@ export const quotaService = {
 
       return {
         provider,
-        format: parsed.format || DEFAULT_FORMAT,
         baseUrl,
         apiKey: parsed.apiKey || '',
         modelId: parsed.modelId || '',

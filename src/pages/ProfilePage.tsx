@@ -7,14 +7,9 @@ import { Settings, Eye, EyeOff, MessageCircle, Cpu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import {
   PROVIDERS,
-  FORMATS,
   getProviderMeta,
-  getFormatMeta,
   isKnownModelId,
-  CUSTOM_BASE_URL_PLACEHOLDERS,
   DEFAULT_PROVIDER,
-  DEFAULT_FORMAT,
-  type LLMFormat,
 } from '@/constants/providers'
 
 export function ProfilePage() {
@@ -28,7 +23,6 @@ export function ProfilePage() {
   // LLM 配置状态
   const [llmConfig, setLlmConfig] = useState<LLMConfig>({
     provider: DEFAULT_PROVIDER,
-    format: DEFAULT_FORMAT,
     baseUrl: '',
     apiKey: '',
     modelId: '',
@@ -81,7 +75,6 @@ export function ProfilePage() {
     quotaService.clearLLMConfig()
     setLlmConfig({
       provider: DEFAULT_PROVIDER,
-      format: DEFAULT_FORMAT,
       baseUrl: '',
       apiKey: '',
       modelId: '',
@@ -279,13 +272,8 @@ function LLMConfigSection({
   onReset,
 }: LLMConfigSectionProps) {
   const meta = getProviderMeta(config.provider)
-  const formatMeta = getFormatMeta(config.format)
 
-  // Only the custom entry has a free-form endpoint, and only there is the
-  // protocol no longer known up front.
-  const showFormat = meta.selectableFormat
-
-  // Switching provider swaps in that provider's endpoint and protocol. The
+  // Switching provider swaps in that provider's endpoint and model. The
   // custom entry starts blank so the user can type the endpoint.
   const handleProviderChange = (provider: string) => {
     const next = getProviderMeta(provider)
@@ -293,16 +281,9 @@ function LLMConfigSection({
     setConfig({
       ...config,
       provider,
-      format: next.nativeFormat,
       baseUrl: next.defaultBaseUrl,
       modelId: keepCustomModel ? config.modelId : '',
     })
-  }
-
-  // Only a custom endpoint needs this: the protocol cannot be inferred from
-  // a vendor, so the user picks it.
-  const handleFormatChange = (format: LLMFormat) => {
-    setConfig({ ...config, format })
   }
 
   return (
@@ -328,25 +309,6 @@ function LLMConfigSection({
           </select>
         </div>
 
-        {/* 接口格式 — shown once the endpoint is no longer the vendor's own */}
-        {showFormat && (
-          <div>
-            <label className="mb-1 block text-xs text-muted">接口格式</label>
-            <select
-              value={config.format}
-              onChange={(e) => handleFormatChange(e.target.value as LLMFormat)}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none"
-            >
-              {FORMATS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-muted">{formatMeta.hint}</p>
-          </div>
-        )}
-
         {/* Base URL */}
         <div>
           <label className="mb-1 block text-xs text-muted">
@@ -361,9 +323,7 @@ function LLMConfigSection({
                 : undefined
             }
             readOnly={!meta.editableBaseUrl}
-            placeholder={
-              showFormat ? CUSTOM_BASE_URL_PLACEHOLDERS[config.format] : meta.baseUrlPlaceholder
-            }
+            placeholder={meta.baseUrlPlaceholder}
             className={meta.editableBaseUrl ? undefined : 'bg-muted/40 text-muted'}
           />
           {!meta.editableBaseUrl && !meta.autoBaseUrl && (

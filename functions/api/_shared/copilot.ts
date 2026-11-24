@@ -1,15 +1,21 @@
 import type { Env, Message, ContentPart } from './types.ts'
+import {
+  buildResponsesBody,
+  extractResponsesText,
+} from './responses.ts'
 
 /**
  * GitHub Copilot provider adapter.
  *
- * Copilot's API is OpenAI-shaped but not OpenAI-compatible:
+ * Copilot's API is OpenAI-shaped but not OpenAI-compatible: the endpoint
+ * and the credential are both discovered per account, and the editor
+ * identity headers are expected.
  *
- * 1. **Endpoint family is per model.** A model is served by exactly one family:
- *    `/chat/completions` (gpt-4o / gpt-4.1 / gemini-*) or `/responses`
- *    (gpt-5.x / gpt-6-* / grok-* / mai-code-*). Asking the wrong family returns
- *    HTTP 400 `unsupported_api_for_model`, so the family is resolved from the
- *    account's own model catalog and remembered afterwards.
+ * 1. **Only the Responses API is served.** The app speaks the OpenAI
+ *    Responses protocol, so every request goes to `/responses`. The models
+ *    that still live on `/chat/completions` (gpt-4o, gpt-4.1, the gemini-*)
+ *    answer with HTTP 400 `unsupported_api_for_model`, which is turned into
+ *    a message naming a gpt-5 or newer model.
  *
  * 2. **The base URL is account-scoped.** `GET /copilot_internal/user` reports
  *    `endpoints.api` (e.g. `https://api.business.githubcopilot.com`). Prefer it
@@ -47,8 +53,6 @@ const ASSUMED_TOKEN_LIFETIME_MS = 25 * 60 * 1000
 /** How long the model catalog stays usable before it is fetched again. */
 const CATALOG_TTL_MS = 10 * 60 * 1000
 
-export type CopilotFamily = 'chat' | 'responses'
-
 interface CopilotSession {
   token: string
   baseUrl: string
@@ -65,19 +69,16 @@ interface ProviderError {
 const sessionCache = new Map<string, CopilotSession>()
 /** Credentials for which the token exchange is known to be unavailable. */
 const exchangeUnavailable = new Set<string>()
-/** Model id -> endpoint family, learned from the catalog or from an error. */
-const familyCache = new Map<string, CopilotFamily>()
 /** Model catalog cache, keyed by base url + token. */
 const catalogCache = new Map<string, { at: number; endpoints: Record<string, string[] | undefined> }>()
 
 /**
- * Clears every cached credential, endpoint and model-family decision.
+ * Clears every cached credential, endpoint and model decision.
  * Exported for tests — the caches are module scoped on purpose.
  */
 export function resetCopilotCache(): void {
   sessionCache.clear()
   exchangeUnavailable.clear()
-  familyCache.clear()
   catalogCache.clear()
 }
 
@@ -87,11 +88,6 @@ function isGitHubToken(token: string): boolean {
 
 function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '')
-}
-
-function textOf(content: string | ContentPart[]): string {
-  if (typeof content === 'string') return content
-  return content.map((part) => part.text || '').join('\n')
 }
 
 /**
@@ -208,14 +204,14 @@ async function resolveSession(env: Env): Promise<CopilotSession> {
   return session
 }
 
-function copilotHeaders(session: CopilotSession, family: CopilotFamily): Record<string, string> {
+function copilotHeaders(session: CopilotSession): Record<string, string> {
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${session.token}`,
     'User-Agent': USER_AGENT,
     'Editor-Version': EDITOR_VERSION,
     'Copilot-Integration-Id': INTEGRATION_ID,
-    'OpenAI-Intent': family === 'responses' ? 'responses' : 'conversation-panel',
+    'OpenAI-Intent': 'responses',
   }
 }
 
@@ -257,64 +253,17 @@ async function fetchCatalog(
 }
 
 /**
- * Decides which endpoint family serves a model. Falls back to
- * `/chat/completions` when the catalog cannot answer — the request then
- * fails with `unsupported_api_for_model` and the caller retries the other
- * family.
+ * Reports whether a model is served by the Responses API.
+ *
+ * Only used to turn an opaque upstream error into a clear one: the models
+ * that still live on `/chat/completions` (gpt-4o, gpt-4.1, the gemini-*)
+ * answer `/responses` with `unsupported_api_for_model`.
  */
-async function resolveFamily(model: string, session: CopilotSession): Promise<CopilotFamily> {
-  const remembered = familyCache.get(model)
-  if (remembered) return remembered
-
+async function supportsResponses(model: string, session: CopilotSession): Promise<boolean> {
   const catalog = await fetchCatalog(session)
   const endpoints = catalog?.[model]
-  if (endpoints?.includes('/responses')) {
-    familyCache.set(model, 'responses')
-    return 'responses'
-  }
-  if (endpoints?.includes('/chat/completions')) {
-    familyCache.set(model, 'chat')
-    return 'chat'
-  }
-  return 'chat'
-}
-
-function toResponsesInput(messages: Message[]): { input: unknown[]; instructions: string } {
-  const input: unknown[] = []
-  const systemParts: string[] = []
-
-  for (const message of messages) {
-    if (message.role === 'system') {
-      systemParts.push(textOf(message.content))
-      continue
-    }
-
-    if (typeof message.content === 'string') {
-      input.push({ role: message.role, content: message.content })
-      continue
-    }
-
-    const parts = message.content.map((part) => {
-      if (part.type === 'image_url' && part.image_url?.url) {
-        return { type: 'input_image', image_url: part.image_url.url }
-      }
-      return { type: 'input_text', text: part.text || '' }
-    })
-    input.push({ role: message.role, content: parts })
-  }
-
-  return { input, instructions: systemParts.join('\n\n') }
-}
-
-function buildChatBody(messages: Message[], model: string, stream: boolean) {
-  return { model, messages, stream }
-}
-
-function buildResponsesBody(messages: Message[], model: string, stream: boolean) {
-  const { input, instructions } = toResponsesInput(messages)
-  const body: Record<string, unknown> = { model, input, stream }
-  if (instructions) body.instructions = instructions
-  return body
+  if (!endpoints) return true
+  return endpoints.includes('/responses')
 }
 
 async function readError(res: Response): Promise<ProviderError> {
@@ -331,73 +280,51 @@ async function readError(res: Response): Promise<ProviderError> {
   return { status: res.status, code, message }
 }
 
-function extractChatText(data: unknown): string {
-  const parsed = data as { choices?: Array<{ message?: { content?: string } }> }
-  return parsed?.choices?.[0]?.message?.content || ''
-}
-
-function extractResponsesText(data: unknown): string {
-  const parsed = data as { output_text?: string; output?: Array<{ content?: Array<{ text?: string }> }> }
-  if (typeof parsed?.output_text === 'string' && parsed.output_text) {
-    return parsed.output_text
-  }
-  const parts: string[] = []
-  for (const item of parsed?.output || []) {
-    for (const content of item?.content || []) {
-      if (typeof content?.text === 'string') parts.push(content.text)
-    }
-  }
-  return parts.join('')
-}
-
 async function postToCopilot(
   session: CopilotSession,
-  family: CopilotFamily,
   messages: Message[],
   model: string,
   stream: boolean
 ): Promise<Response> {
-  const url = `${session.baseUrl}${family === 'responses' ? '/responses' : '/chat/completions'}`
-  const body =
-    family === 'responses'
-      ? buildResponsesBody(messages, model, stream)
-      : buildChatBody(messages, model, stream)
-
-  return fetch(url, {
+  return fetch(`${session.baseUrl}/responses`, {
     method: 'POST',
-    headers: copilotHeaders(session, family),
-    body: JSON.stringify(body),
+    headers: copilotHeaders(session),
+    body: JSON.stringify(buildResponsesBody(messages, model, stream)),
   })
 }
 
 /**
- * Runs one request against Copilot, transparently retrying on the other
- * endpoint family when the model turns out to live there, and re-resolving the
- * credential once when the token was rejected.
+ * Runs one request against Copilot, re-resolving the credential once when
+ * the token was rejected.
  */
 async function requestWithFallback(
   messages: Message[],
   env: Env,
   stream: boolean
-): Promise<{ response: Response; family: CopilotFamily }> {
+): Promise<{ response: Response }> {
   let attempts = 0
-  let family: CopilotFamily | null = null
 
   while (true) {
     const session = await resolveSession(env)
     const model = (env.AI_MODEL_ID || DEFAULT_MODEL).trim() || DEFAULT_MODEL
-    family = await resolveFamily(model, session)
 
-    const response = await postToCopilot(session, family, messages, model, stream)
+    const response = await postToCopilot(session, messages, model, stream)
     if (response.ok) {
-      return { response, family }
+      return { response }
     }
 
     const error = await readError(response)
 
     if (error.code === 'unsupported_api_for_model' && attempts === 0) {
-      family = family === 'responses' ? 'chat' : 'responses'
-      familyCache.set(model, family)
+      // The model is served by /chat/completions, which the app no longer
+      // speaks. Say so plainly rather than surfacing the raw upstream code.
+      const supports = await supportsResponses(model, session).catch(() => true)
+      if (!supports) {
+        throw new Error(
+          `GitHub Copilot: model "${model}" is only available on /chat/completions. ` +
+            `This app speaks the Responses API — pick a gpt-5 or newer model.`
+        )
+      }
       attempts += 1
       continue
     }
@@ -417,13 +344,13 @@ async function requestWithFallback(
 }
 
 /**
- * Sends a chat request to Copilot and returns the assistant text.
- * Mirrors `callOpenAI` / `callAnthropic` so the rest of the app stays provider agnostic.
+ * Sends a request to Copilot and returns the assistant text.
+ * Mirrors `callResponses` so the rest of the app stays provider agnostic.
  */
 export async function callCopilot(messages: Message[], env: Env): Promise<string> {
-  const { response, family } = await requestWithFallback(messages, env, false)
+  const { response } = await requestWithFallback(messages, env, false)
   const data = await response.json()
-  return family === 'responses' ? extractResponsesText(data) : extractChatText(data)
+  return extractResponsesText(data)
 }
 
 /**
@@ -436,7 +363,7 @@ export async function streamCopilot(
   env: Env,
   exempt: boolean = false
 ): Promise<Response> {
-  const { response, family } = await requestWithFallback(messages, env, true)
+  const { response } = await requestWithFallback(messages, env, true)
 
   const { readable, writable } = new TransformStream()
   const writer = writable.getWriter()
@@ -478,7 +405,7 @@ export async function streamCopilot(
             continue
           }
 
-          const content = extractStreamDelta(parsed, family)
+          const content = extractStreamDelta(parsed)
           if (content) {
             await writer.write(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`))
           }
@@ -501,16 +428,12 @@ export async function streamCopilot(
 }
 
 /**
- * Pulls the text delta out of one streamed event, for either endpoint family.
+ * Pulls the text delta out of one streamed event.
+ * Only `response.output_text.delta` carries text.
  */
-function extractStreamDelta(parsed: Record<string, unknown>, family: CopilotFamily): string {
-  if (family === 'responses') {
-    if (parsed?.type === 'response.output_text.delta' && typeof parsed?.delta === 'string') {
-      return parsed.delta
-    }
-    return ''
+function extractStreamDelta(parsed: Record<string, unknown>): string {
+  if (parsed?.type === 'response.output_text.delta' && typeof parsed?.delta === 'string') {
+    return parsed.delta
   }
-
-  const choices = parsed?.choices as Array<{ delta?: { content?: string } }> | undefined
-  return choices?.[0]?.delta?.content || ''
+  return ''
 }

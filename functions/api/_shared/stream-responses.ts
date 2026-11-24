@@ -1,8 +1,18 @@
 import type { Env, Message } from './types'
 import { corsHeaders } from './cors.ts'
-import { convertContentPartsToAnthropic } from './ai-providers.ts'
+import { buildResponsesBody, extractResponsesDelta } from './responses.ts'
 
-export async function streamAnthropic(messages: Message[], env: Env, exempt: boolean = false): Promise<Response> {
+/**
+ * The streaming call, over the OpenAI Responses API.
+ *
+ * The upstream sends named SSE events; the app's own stream protocol is a
+ * plain `data: {content}` per delta, so the events are translated here.
+ */
+export async function streamResponses(
+  messages: Message[],
+  env: Env,
+  exempt: boolean = false
+): Promise<Response> {
   const baseUrl = env.AI_BASE_URL
   const apiKey = env.AI_API_KEY
 
@@ -10,33 +20,18 @@ export async function streamAnthropic(messages: Message[], env: Env, exempt: boo
     throw new Error('AI_API_KEY not configured')
   }
 
-  const systemMessage = messages.find((m) => m.role === 'system')
-  const nonSystemMessages = messages.filter((m) => m.role !== 'system')
-
-  const anthropicMessages = nonSystemMessages.map((m) => ({
-    role: m.role as 'user' | 'assistant',
-    content: typeof m.content === 'string' ? m.content : convertContentPartsToAnthropic(m.content),
-  }))
-
-  const response = await fetch(`${baseUrl}/messages`, {
+  const response = await fetch(`${baseUrl}/responses`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
+      'Authorization': `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model: env.AI_MODEL_ID,
-      max_tokens: 64000,
-      system: typeof systemMessage?.content === 'string' ? systemMessage.content : '',
-      messages: anthropicMessages,
-      stream: true,
-    }),
+    body: JSON.stringify(buildResponsesBody(messages, env.AI_MODEL_ID, true)),
   })
 
   if (!response.ok) {
     const error = await response.text()
-    throw new Error(`Anthropic API error: ${error}`)
+    throw new Error(`Responses API error: ${error}`)
   }
 
   const { readable, writable } = new TransformStream()
@@ -71,8 +66,9 @@ export async function streamAnthropic(messages: Message[], env: Env, exempt: boo
 
           try {
             const parsed = JSON.parse(data)
-            if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
-              await writer.write(encoder.encode(`data: ${JSON.stringify({ content: parsed.delta.text })}\n\n`))
+            const content = extractResponsesDelta(parsed)
+            if (content) {
+              await writer.write(encoder.encode(`data: ${JSON.stringify({ content })}\n\n`))
             }
           } catch {
             // Skip invalid JSON

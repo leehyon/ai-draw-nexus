@@ -2,11 +2,9 @@ import express from 'express'
 import fetch from 'node-fetch'
 import bodyParser from 'body-parser'
 import path from 'path'
-import { callOpenAI, callAnthropic } from '../../functions/api/_shared/ai-providers.ts'
-import { streamOpenAI } from '../../functions/api/_shared/stream-openai.ts'
-import { streamAnthropic } from '../../functions/api/_shared/stream-anthropic.ts'
+import { callResponses } from '../../functions/api/_shared/ai-providers.ts'
+import { streamResponses } from '../../functions/api/_shared/stream-responses.ts'
 import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
-import { resolveAdapter } from '../../functions/api/_shared/adapter.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
 // Load .env into process.env when running the local Express server.
@@ -104,22 +102,17 @@ app.post('/api/chat', async (req, res) => {
     const effectiveEnv: Record<string, string> = { ...(process.env as Record<string, string>) }
     if (llmConfig && llmConfig.apiKey) {
       effectiveEnv.AI_PROVIDER = llmConfig.provider || effectiveEnv.AI_PROVIDER
-      effectiveEnv.AI_API_FORMAT = llmConfig.format || effectiveEnv.AI_API_FORMAT
       effectiveEnv.AI_BASE_URL = llmConfig.baseUrl || effectiveEnv.AI_BASE_URL
       effectiveEnv.AI_API_KEY = llmConfig.apiKey
       effectiveEnv.AI_MODEL_ID = llmConfig.modelId || effectiveEnv.AI_MODEL_ID
     }
 
-    const provider = effectiveEnv.AI_PROVIDER || 'openai'
-    const adapter = resolveAdapter(provider, effectiveEnv.AI_API_FORMAT)
+    const provider = (effectiveEnv.AI_PROVIDER || 'openai').toLowerCase()
+    const isCopilot = provider === 'copilot'
 
     // Provide sensible defaults for provider base URLs when not set
-    if (!effectiveEnv.AI_BASE_URL) {
-      if (adapter === 'anthropic') {
-        effectiveEnv.AI_BASE_URL = 'https://api.anthropic.com/v1'
-      } else if (adapter !== 'copilot') {
-        effectiveEnv.AI_BASE_URL = 'https://api.openai.com/v1'
-      }
+    if (!effectiveEnv.AI_BASE_URL && !isCopilot) {
+      effectiveEnv.AI_BASE_URL = 'https://api.openai.com/v1'
     }
 
     // Every provider goes through the same adapters the Cloudflare Pages
@@ -129,23 +122,15 @@ app.post('/api/chat', async (req, res) => {
     const messages = (body.messages || []) as Message[]
 
     if (body.stream) {
-      const upstream =
-        adapter === 'anthropic'
-          ? await streamAnthropic(messages, sharedEnv, false)
-          : adapter === 'copilot'
-            ? await streamCopilot(messages, sharedEnv, false)
-            : await streamOpenAI(messages, sharedEnv, false)
+      const upstream = isCopilot
+        ? await streamCopilot(messages, sharedEnv, false)
+        : await streamResponses(messages, sharedEnv, false)
       return pipeWebResponse(upstream, res)
     }
 
-    let content: string
-    if (adapter === 'anthropic') {
-      content = await callAnthropic(messages, sharedEnv)
-    } else if (adapter === 'copilot') {
-      content = await callCopilot(messages, sharedEnv)
-    } else {
-      content = await callOpenAI(messages, sharedEnv)
-    }
+    const content = isCopilot
+      ? await callCopilot(messages, sharedEnv)
+      : await callResponses(messages, sharedEnv)
     return res.json({ content })
   } catch (err) {
     console.error(err)

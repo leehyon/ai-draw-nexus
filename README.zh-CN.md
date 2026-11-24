@@ -131,9 +131,9 @@ AI_MODEL_ID=gpt-6-luna
 
 - **endpoint 是按账号决定的。** 后端会按账号重新探测实际 host，`AI_BASE_URL` 只是一个缓存值；
   需要走企业代理或网关时，用 `COPILOT_BASE_URL` 覆盖。
-- **模型分属两个 endpoint 家族。** `gpt-4.1` / `gpt-4o` / `gemini-*` 走 `/chat/completions`；
-  `gpt-6-*` / `gpt-5.6-*` / `grok-*` 走 `/responses`。后端依据账号的模型列表自动判断归属，
-  所以只要模型在列表里就能用。
+- **只用 Responses API。** 应用只说这一套协议，所有请求都发到 `/responses`。
+  只在 `/chat/completions` 上的模型（`gpt-4.1` / `gpt-4o` / `gemini-*`）用不了，
+  请选 `gpt-5` 及更新的模型。
 - 生产环境想直接拿到 `wrangler pages secret put` 命令，执行
   `node scripts/setup-copilot.mjs --print`。
 
@@ -187,25 +187,22 @@ pnpm run pages:deploy
 
 ### 支持的 AI 服务
 
-每个服务商的地址和协议都是固定的，所以界面里地址是灰色不可改的，
-也不会让你挑接口格式：
+全应用只用一套协议 —— OpenAI Responses API，所以服务商只需说明地址在哪。
+各服务商的地址是固定的，界面里灰色不可改：
 
-| 服务商 | AI_PROVIDER | AI_BASE_URL | AI_API_FORMAT | 推荐模型 |
-|--------|-------------|-------------|---------------|----------|
-| OpenAI | openai | https://api.openai.com/v1 | openai | gpt-5 |
-| DeepSeek | deepseek | https://api.deepseek.com | openai | deepseek-chat |
-| GitHub Copilot | copilot | 自动探测 | — | gpt-4.1 / gpt-6-luna |
-| 自定义 | custom | 你自己的地址 | openai 或 anthropic | - |
+| 服务商 | AI_PROVIDER | AI_BASE_URL | 推荐模型 |
+|--------|-------------|-------------|----------|
+| OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
+| DeepSeek | deepseek | https://api.deepseek.com | deepseek-chat |
+| GitHub Copilot | copilot | 自动探测 | gpt-5 / gpt-6-luna |
+| 自定义 | custom | 你自己的地址 | - |
 
-要指向别的端点就选「自定义」。只有这时协议才需要指定，因为无从推断，
-由 `AI_API_FORMAT` 决定用哪一种：
+所有请求都发到 `POST {baseUrl}/responses`，用 `Authorization: Bearer` 认证。
+要指向别的端点就选「自定义」。
 
-| 接口格式 | AI_API_FORMAT | 请求 | 认证头 |
-|----------|---------------|------|--------|
-| OpenAI 兼容 | openai（默认） | `POST {baseUrl}/chat/completions` | `Authorization: Bearer` |
-| Anthropic 兼容 | anthropic | `POST {baseUrl}/messages` | `x-api-key` |
-
-GitHub Copilot 使用自有协议，`AI_API_FORMAT` 对它不生效。
+GitHub Copilot 用的是同一套协议，但地址和凭证按账号发现，所以有单独的
+适配器。只在 `/chat/completions` 上的模型（gpt-4o、gpt-4.1、gemini-*）
+用不了，请选 gpt-5 及更新的模型。
 
 ## 技术栈
 

@@ -1,11 +1,9 @@
 import type { Env, ChatRequest, LLMConfig } from './_shared/types'
 import { corsHeaders, handleCors } from './_shared/cors'
 import { validateAccessPassword } from './_shared/auth'
-import { callOpenAI, callAnthropic } from './_shared/ai-providers'
-import { streamOpenAI } from './_shared/stream-openai'
-import { streamAnthropic } from './_shared/stream-anthropic'
+import { callResponses } from './_shared/ai-providers'
+import { streamResponses } from './_shared/stream-responses'
 import { callCopilot, streamCopilot } from './_shared/copilot'
-import { resolveAdapter } from './_shared/adapter'
 
 interface PagesContext {
   request: Request
@@ -21,11 +19,18 @@ function createEffectiveEnv(env: Env, llmConfig?: LLMConfig): Env {
   }
   return {
     AI_PROVIDER: llmConfig.provider || env.AI_PROVIDER,
-    AI_API_FORMAT: llmConfig.format || env.AI_API_FORMAT,
     AI_BASE_URL: llmConfig.baseUrl || env.AI_BASE_URL,
     AI_API_KEY: llmConfig.apiKey,
     AI_MODEL_ID: llmConfig.modelId || env.AI_MODEL_ID,
   }
+}
+
+/**
+ * Copilot has its own adapter because its endpoint and credential are
+ * discovered per account; everything else speaks the Responses API.
+ */
+function isCopilot(env: Env): boolean {
+  return (env.AI_PROVIDER || '').toLowerCase() === 'copilot'
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => {
@@ -58,39 +63,21 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
     const hasCustomLLM = !!(llmConfig && llmConfig.apiKey)
     const effectiveExempt = exempt || hasCustomLLM
     const effectiveEnv = createEffectiveEnv(env, llmConfig)
-    const adapter = resolveAdapter(effectiveEnv.AI_PROVIDER, effectiveEnv.AI_API_FORMAT)
     const quotaHeaders = { ...corsHeaders, 'X-Quota-Exempt': effectiveExempt ? 'true' : 'false' }
 
     if (stream) {
-      switch (adapter) {
-        case 'anthropic':
-          return streamAnthropic(messages, effectiveEnv, effectiveExempt)
-        case 'copilot':
-          return streamCopilot(messages, effectiveEnv, effectiveExempt)
-        case 'openai':
-        default:
-          return streamOpenAI(messages, effectiveEnv, effectiveExempt)
-      }
-    } else {
-      let response: string
-
-      switch (adapter) {
-        case 'anthropic':
-          response = await callAnthropic(messages, effectiveEnv)
-          break
-        case 'copilot':
-          response = await callCopilot(messages, effectiveEnv)
-          break
-        case 'openai':
-        default:
-          response = await callOpenAI(messages, effectiveEnv)
-          break
-      }
-
-      return new Response(JSON.stringify({ content: response }), {
-        headers: { ...quotaHeaders, 'Content-Type': 'application/json' },
-      })
+      return isCopilot(effectiveEnv)
+        ? streamCopilot(messages, effectiveEnv, effectiveExempt)
+        : streamResponses(messages, effectiveEnv, effectiveExempt)
     }
+
+    const response = isCopilot(effectiveEnv)
+      ? await callCopilot(messages, effectiveEnv)
+      : await callResponses(messages, effectiveEnv)
+
+    return new Response(JSON.stringify({ content: response }), {
+      headers: { ...quotaHeaders, 'Content-Type': 'application/json' },
+    })
   } catch (error) {
     console.error('Chat error:', error)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
