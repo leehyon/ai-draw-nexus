@@ -5,8 +5,6 @@ import {
   Network,
   Workflow,
   Database,
-  Users,
-  ShoppingCart,
   FolderOpen,
   BookOpen,
   CassetteTape
@@ -18,7 +16,6 @@ export * from './providers'
 export const ENGINES: { value: EngineType; label: string }[] = [
   { value: 'mermaid', label: 'Mermaid' },
   { value: 'excalidraw', label: 'Excalidraw' },
-  { value: 'drawio', label: 'Draw.io' },
   { value: 'plantuml', label: 'PlantUML' },
 ]
 
@@ -46,11 +43,5 @@ export const QUICK_ACTIONS = [
     icon: Network,
     engine: 'excalidraw' as EngineType,
     prompt: '请帮我用 Excalidraw 绘制一个微服务架构图，包含 API 网关、多个服务、服务注册中心、配置中心等'
-  },
-  {
-    label: '用 DrawIO 绘制组织架构图',
-    icon: Users,
-    engine: 'drawio' as EngineType,
-    prompt: '请帮我用 DrawIO 绘制一个公司组织架构图，包含 CEO、各部门经理、团队成员的层级关系'
   },
 ]

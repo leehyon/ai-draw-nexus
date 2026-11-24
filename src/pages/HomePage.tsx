@@ -415,7 +415,6 @@ export function HomePage() {
                             mermaid: '简洁标准的图形绘制',
                             plantuml: '基于代码的专业图表',
                             excalidraw: '优雅干净的手绘风格',
-                            drawio: '通用老派的绘图工具',
                           }
                           return (
                             <button

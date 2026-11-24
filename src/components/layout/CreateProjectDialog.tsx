@@ -14,7 +14,11 @@ import { ENGINES } from '@/constants'
 import { ProjectRepository } from '@/services/projectRepository'
 import type { EngineType } from '@/types'
 
-const ENGINE_TIPS: Record<EngineType, { title: string; features: string[] }> = {
+/**
+ * Tips shown under the engine picker. Keyed by engine type, but only the
+ * engines listed in ENGINES are selectable, so entries may be missing.
+ */
+const ENGINE_TIPS: Partial<Record<EngineType, { title: string; features: string[] }>> = {
   mermaid: {
     title: 'Mermaid',
     features: [
@@ -27,13 +31,6 @@ const ENGINE_TIPS: Record<EngineType, { title: string; features: string[] }> = {
     features: [
       '风格精美的手绘风格的白板工具，界面简洁直观',
       '自由绘制，支持形状、箭头、文本等元素',
-    ],
-  },
-  drawio: {
-    title: 'Draw.io',
-    features: [
-      '专业级图表编辑器，功能丰富，内置大量模板和图形库',
-      '支持 UML、网络拓扑、流程图等专业图表，适合绘制复杂、精细的技术文档图表',
     ],
   },
   plantuml: {
@@ -118,13 +115,14 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
             </div>
           </div>
           {/* Tips 区域 */}
+          {ENGINE_TIPS[engine] && (
           <div className="rounded-xl bg-muted/50 p-3">
             <div className="mb-2 flex items-center gap-2 text-sm font-medium text-primary">
               <span>💡</span>
-              <span>{ENGINE_TIPS[engine].title} 特点</span>
+              <span>{ENGINE_TIPS[engine]!.title} 特点</span>
             </div>
             <ul className="space-y-1 text-xs text-muted-foreground">
-              {ENGINE_TIPS[engine].features.map((feature, index) => (
+              {ENGINE_TIPS[engine]!.features.map((feature, index) => (
                 <li key={index} className="flex items-start gap-2">
                   <span className="mt-0.5 text-primary">•</span>
                   <span>{feature}</span>
@@ -132,6 +130,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               ))}
             </ul>
           </div>
+          )}
         </div>
         <DialogFooter>
           <Button

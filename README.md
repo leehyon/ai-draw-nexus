@@ -10,12 +10,14 @@ Built on Cloudflare Pages with React frontend and Pages Functions backend.
 
 ### Four Drawing Engines
 
-Four distinctive drawing engines to meet different needs:
+Three distinctive drawing engines to meet different needs:
 
 - **Mermaid** - Flowcharts, sequence diagrams, class diagrams - code-driven, precise control
 - **Excalidraw** - Hand-drawn style diagrams, clean and beautiful, great for brainstorming
-- **Draw.io** - Professional diagram editor, feature-rich, ideal for complex diagrams
 - **PlantUML** - Code-generated diagrams, an indispensable UML tool for programmers
+
+> **Note:** The Draw.io engine is temporarily disabled in the frontend. Projects
+> that already use it still open and render normally.
 
 ### Intuitive Project Management
 
@@ -43,7 +45,7 @@ Beyond text descriptions, also supports:
 ### Option 1: Quick Generate from Homepage
 
 1. Open the homepage
-2. Select a drawing engine (Mermaid / Excalidraw / Draw.io / PlantUML)
+2. Select a drawing engine (Mermaid / Excalidraw / PlantUML)
 3. Enter your diagram description, e.g., "Draw a user login flowchart"
 4. Click Generate - AI creates the project and diagram automatically
 
@@ -67,7 +69,6 @@ In the chat panel on the right side of the editor, you can:
 ### Manual Editing
 
 - **Excalidraw** - Drag and draw directly on the canvas
-- **Draw.io** - Use professional diagram editing tools
 - **Mermaid** - Edit the code directly
 - **PlantUML** - Edit the code directly
 

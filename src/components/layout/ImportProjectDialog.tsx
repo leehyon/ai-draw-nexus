@@ -182,7 +182,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                   type="file"
                   onChange={handleFileChange}
                   className="hidden"
-                  accept=".mmd,.mermaid,.excalidraw,.drawio,.xml,.json,.txt"
+                  accept=".mmd,.mermaid,.excalidraw,.xml,.json,.txt"
                 />
                 <button
                   onClick={() => fileInputRef.current?.click()}
@@ -195,7 +195,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                     <>
                       <span className="text-sm text-muted">点击选择文件</span>
                       <span className="mt-1 text-xs text-muted">
-                        支持 .mmd, .excalidraw, .drawio, .xml, .json 等格式
+                        支持 .mmd, .excalidraw, .xml, .json 等格式
                       </span>
                     </>
                   )}

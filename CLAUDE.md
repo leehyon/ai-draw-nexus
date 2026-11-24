@@ -4,7 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-AI Diagram Hub - An AI-powered diagram creation platform supporting Mermaid, Excalidraw, and Draw.io engines. Users describe diagrams in natural language and AI generates them.
+AI Diagram Hub - An AI-powered diagram creation platform supporting Mermaid, Excalidraw, and PlantUML engines. Users describe diagrams in natural language and AI generates them.
+
+The Draw.io engine code is still present, but it is temporarily hidden from the
+frontend: it is not listed in `ENGINES` (`src/constants/index.ts`), so users
+cannot select it. Existing Draw.io projects still open and render, because the
+`drawio` case remains in `CanvasArea` and the `EngineType` union. To re-enable
+it, add the entry back to `ENGINES`.
 
 ## Development Commands
 
@@ -71,7 +77,7 @@ Cloudflare Pages Functions (`functions/api/`):
 
 **Path Alias**: Use `@/` for imports from `src/` (configured in vite.config.ts and tsconfig)
 
-**Engine Types**: `'mermaid' | 'excalidraw' | 'drawio'` - defined in `src/types/index.ts`
+**Engine Types**: `'mermaid' | 'excalidraw' | 'drawio' | 'plantuml'` - defined in `src/types/index.ts`. The selectable subset lives in `ENGINES` (`src/constants/index.ts`).
 
 **AI Message Format**: OpenAI-compatible with multimodal support (text + images)
 
