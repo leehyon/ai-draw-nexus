@@ -109,8 +109,21 @@ label {
   min-height: 100vh;
 }
 
-/* Keyboard focus stays visible on every interactive element. */
-:focus-visible {
+/*
+ * Keyboard focus stays visible on every interactive element.
+ *
+ * Text fields are excluded: browsers match :focus-visible on them for
+ * plain mouse clicks too, which drew a box around every field the moment
+ * it was clicked. They signal focus with a border colour change instead,
+ * which is quieter and still visible.
+ */
+:focus-visible:not(input):not(textarea):not(select) {
   outline: 2px solid var(--color-clay);
   outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }

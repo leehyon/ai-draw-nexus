@@ -11,7 +11,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         className={cn(
           'flex h-10 w-full border border-border bg-surface px-3 py-2 text-sm',
           'placeholder:text-muted',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+          // Focus is signalled with a border colour change rather than an
+          // outline: browsers match :focus-visible on text fields for plain
+          // mouse clicks, so an outline would frame the field on every click.
+          'focus:border-accent focus:outline-none focus-visible:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
