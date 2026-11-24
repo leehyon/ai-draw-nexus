@@ -5,7 +5,19 @@ import { quotaService, type LLMConfig } from '@/services/quotaService'
 import { useToast } from '@/hooks/useToast'
 import { Settings, Eye, EyeOff, MessageCircle, Cpu } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { PROVIDERS, getProviderMeta, DEFAULT_PROVIDER } from '@/constants/providers'
+import {
+  PROVIDERS,
+  FORMATS,
+  getProviderMeta,
+  getFormatMeta,
+  getDefaultBaseUrl,
+  getDefaultModelId,
+  isKnownBaseUrl,
+  isKnownModelId,
+  DEFAULT_PROVIDER,
+  DEFAULT_FORMAT,
+  type LLMFormat,
+} from '@/constants/providers'
 
 export function ProfilePage() {
   const [activeTab] = useState('settings')
@@ -17,7 +29,8 @@ export function ProfilePage() {
 
   // LLM 配置状态
   const [llmConfig, setLlmConfig] = useState<LLMConfig>({
-    provider: 'openai',
+    provider: DEFAULT_PROVIDER,
+    format: DEFAULT_FORMAT,
     baseUrl: '',
     apiKey: '',
     modelId: '',
@@ -70,6 +83,7 @@ export function ProfilePage() {
     quotaService.clearLLMConfig()
     setLlmConfig({
       provider: DEFAULT_PROVIDER,
+      format: DEFAULT_FORMAT,
       baseUrl: '',
       apiKey: '',
       modelId: '',
@@ -267,16 +281,30 @@ function LLMConfigSection({
   onReset,
 }: LLMConfigSectionProps) {
   const meta = getProviderMeta(config.provider)
+  const formatMeta = getFormatMeta(config.format)
 
-  // Switching provider swaps in that provider's endpoint, unless the user has
-  // already typed a custom one.
+  // Switching provider swaps in that provider's endpoint, unless the user
+  // has already typed a custom one.
   const handleProviderChange = (provider: string) => {
-    const next = getProviderMeta(provider)
-    const isCustomBaseUrl = config.baseUrl && !PROVIDERS.some((p) => p.defaultBaseUrl === config.baseUrl)
+    const keepCustomBaseUrl = !isKnownBaseUrl(config.baseUrl)
+    const keepCustomModel = !!config.modelId && !isKnownModelId(provider, config.format, config.modelId)
     setConfig({
       ...config,
       provider,
-      baseUrl: isCustomBaseUrl ? config.baseUrl : next.defaultBaseUrl,
+      baseUrl: keepCustomBaseUrl ? config.baseUrl : getDefaultBaseUrl(provider, config.format),
+      modelId: keepCustomModel ? config.modelId : '',
+    })
+  }
+
+  // Switching the wire protocol swaps the endpoint path and the default
+  // model, because the two live at different URLs.
+  const handleFormatChange = (format: LLMFormat) => {
+    const keepCustomBaseUrl = !isKnownBaseUrl(config.baseUrl)
+    setConfig({
+      ...config,
+      format,
+      baseUrl: keepCustomBaseUrl ? config.baseUrl : getDefaultBaseUrl(config.provider, format),
+      modelId: '',
     })
   }
 
@@ -301,6 +329,26 @@ function LLMConfigSection({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* 接口格式 */}
+        <div>
+          <label className="mb-1 block text-xs text-muted">接口格式</label>
+          <select
+            value={config.format}
+            onChange={(e) => handleFormatChange(e.target.value as LLMFormat)}
+            disabled={!meta.selectableFormat}
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {FORMATS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">
+            {meta.selectableFormat ? formatMeta.hint : 'Copilot 使用自有协议，无需选择接口格式'}
+          </p>
         </div>
 
         {/* Base URL */}
@@ -344,7 +392,7 @@ function LLMConfigSection({
             type="text"
             value={config.modelId}
             onChange={(e) => setConfig({ ...config, modelId: e.target.value })}
-            placeholder={meta.defaultModelId}
+            placeholder={getDefaultModelId(config.provider, config.format)}
           />
         </div>
 

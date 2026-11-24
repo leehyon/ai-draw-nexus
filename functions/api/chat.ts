@@ -5,6 +5,7 @@ import { callOpenAI, callAnthropic } from './_shared/ai-providers'
 import { streamOpenAI } from './_shared/stream-openai'
 import { streamAnthropic } from './_shared/stream-anthropic'
 import { callCopilot, streamCopilot } from './_shared/copilot'
+import { resolveAdapter } from './_shared/adapter'
 
 interface PagesContext {
   request: Request
@@ -20,6 +21,7 @@ function createEffectiveEnv(env: Env, llmConfig?: LLMConfig): Env {
   }
   return {
     AI_PROVIDER: llmConfig.provider || env.AI_PROVIDER,
+    AI_API_FORMAT: llmConfig.format || env.AI_API_FORMAT,
     AI_BASE_URL: llmConfig.baseUrl || env.AI_BASE_URL,
     AI_API_KEY: llmConfig.apiKey,
     AI_MODEL_ID: llmConfig.modelId || env.AI_MODEL_ID,
@@ -56,11 +58,11 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
     const hasCustomLLM = !!(llmConfig && llmConfig.apiKey)
     const effectiveExempt = exempt || hasCustomLLM
     const effectiveEnv = createEffectiveEnv(env, llmConfig)
-    const provider = effectiveEnv.AI_PROVIDER || 'openai'
+    const adapter = resolveAdapter(effectiveEnv.AI_PROVIDER, effectiveEnv.AI_API_FORMAT)
     const quotaHeaders = { ...corsHeaders, 'X-Quota-Exempt': effectiveExempt ? 'true' : 'false' }
 
     if (stream) {
-      switch (provider) {
+      switch (adapter) {
         case 'anthropic':
           return streamAnthropic(messages, effectiveEnv, effectiveExempt)
         case 'copilot':
@@ -72,7 +74,7 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
     } else {
       let response: string
 
-      switch (provider) {
+      switch (adapter) {
         case 'anthropic':
           response = await callAnthropic(messages, effectiveEnv)
           break

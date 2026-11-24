@@ -101,7 +101,7 @@ AI_PROVIDER=openai
 AI_MODEL_ID=gpt-4o-mini
 ```
 
-> 支持 OpenAI、Anthropic、GitHub Copilot 及其他兼容 OpenAI 格式的服务
+> 支持 OpenAI、DeepSeek、Kimi、GitHub Copilot，以及兼容 OpenAI 或 Anthropic 协议的服务
 
 Vite、Wrangler Pages（本地开发）与本地 Express 后端读的是同一个 `.env`。该文件已被
 git 忽略。带 `VITE_` 前缀的变量会被打进前端产物，密钥绝不能加这个前缀。
@@ -187,12 +187,26 @@ pnpm run pages:deploy
 
 ### 支持的 AI 服务
 
+协议格式由 `AI_API_FORMAT` 决定：
+
+| 接口格式 | AI_API_FORMAT | 请求 | 认证头 |
+|----------|---------------|------|--------|
+| OpenAI 兼容 | openai（默认） | `POST {baseUrl}/chat/completions` | `Authorization: Bearer` |
+| Anthropic 兼容 | anthropic | `POST {baseUrl}/messages` | `x-api-key` |
+
 | 服务商 | AI_PROVIDER | AI_BASE_URL | 推荐模型 |
 |--------|-------------|-------------|----------|
 | OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
-| Anthropic | anthropic | https://api.anthropic.com/v1 | claude-sonnet-4-5 |
+| Anthropic | openai | https://api.anthropic.com/v1 | claude-sonnet-4-5 |
+| DeepSeek | openai | https://api.deepseek.com/v1 | deepseek-chat |
+| Kimi (Moonshot) | openai | https://api.moonshot.cn/v1 | kimi-k2-0905-preview |
 | GitHub Copilot | copilot | 自动探测 | gpt-4.1 / gpt-6-luna |
-| 其他兼容服务 | openai | 自定义 URL | - |
+
+不少服务商同时提供两种协议。DeepSeek 的 `https://api.deepseek.com/anthropic/v1`
+和 Kimi 的 `https://api.moonshot.cn/anthropic/v1` 都使用 Anthropic 协议。在
+「用户信息」页先选 API 类型，再选接口格式，地址和模型会自动填好。
+
+GitHub Copilot 使用自有协议，`AI_API_FORMAT` 对它不生效。
 
 ## 技术栈
 

@@ -2,7 +2,12 @@
  * 配额管理服务
  * 管理每日使用配额和访问密码
  */
-import { getProviderMeta } from '@/constants/providers'
+import {
+  getProviderMeta,
+  DEFAULT_PROVIDER,
+  DEFAULT_FORMAT,
+  type LLMFormat,
+} from '@/constants/providers'
 
 const QUOTA_STORAGE_KEY = 'ai-draw-quota'
 const PASSWORD_STORAGE_KEY = 'ai-draw-access-password'
@@ -10,6 +15,8 @@ const LLM_CONFIG_STORAGE_KEY = 'ai-draw-llm-config'
 
 export interface LLMConfig {
   provider: string // 'openai' | 'deepseek' | 'kimi' | 'copilot'
+  /** Wire protocol of the endpoint: 'openai' (chat/completions) or 'anthropic' (messages). */
+  format: LLMFormat
   baseUrl: string
   apiKey: string
   modelId: string
@@ -126,12 +133,22 @@ export const quotaService = {
 
   /**
    * 获取存储的 LLM 配置
+   *
+   * Configs saved before the format field existed have no `format` key, so it
+   * is filled in here rather than reaching the backend as undefined.
    */
   getLLMConfig(): LLMConfig | null {
     const stored = localStorage.getItem(LLM_CONFIG_STORAGE_KEY)
     if (!stored) return null
     try {
-      return JSON.parse(stored)
+      const parsed = JSON.parse(stored) as Partial<LLMConfig>
+      return {
+        provider: parsed.provider || DEFAULT_PROVIDER,
+        format: parsed.format || DEFAULT_FORMAT,
+        baseUrl: parsed.baseUrl || '',
+        apiKey: parsed.apiKey || '',
+        modelId: parsed.modelId || '',
+      }
     } catch {
       return null
     }
