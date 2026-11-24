@@ -1,14 +1,14 @@
 /**
  * Which adapter talks to the configured endpoint.
  *
- * Two independent choices decide this:
+ * The **format** names the wire protocol and is what actually decides the
+ * adapter: `openai` posts to `{baseUrl}/chat/completions`, `anthropic` posts
+ * to `{baseUrl}/messages`. Every vendor carries its native format, so for a
+ * named vendor the format is implicit; a custom endpoint states it
+ * explicitly because it cannot be inferred.
  *
- * - The **provider** names the service. GitHub Copilot has its own adapter
- *   and ignores the format, because it speaks neither the OpenAI nor the
- *   Anthropic protocol directly.
- * - The **format** names the wire protocol. Everything else speaks either
- *   the OpenAI protocol (`POST {baseUrl}/chat/completions`) or the Anthropic
- *   protocol (`POST {baseUrl}/messages`), and several providers expose both.
+ * GitHub Copilot is the exception — it speaks its own protocol and its
+ * endpoint is detected per account, so it wins over the format.
  *
  * Resolving this in one place keeps the Cloudflare Pages Function and the
  * local Express server from disagreeing about who answers a request.

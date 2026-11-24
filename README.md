@@ -194,26 +194,23 @@ pnpm run pages:deploy
 
 ### Supported AI Services
 
-The wire protocol is chosen with `AI_API_FORMAT`:
+Each provider speaks a fixed protocol, so the profile page does not ask about
+it while you use that provider's own endpoint:
+
+| Provider | AI_PROVIDER | AI_BASE_URL | AI_API_FORMAT | Recommended Models |
+|----------|-------------|-------------|---------------|-------------------|
+| OpenAI | openai | https://api.openai.com/v1 | openai | gpt-5 |
+| DeepSeek | deepseek | https://api.deepseek.com | openai | deepseek-chat |
+| GitHub Copilot | copilot | auto-detected | — | gpt-4.1 / gpt-6-luna |
+
+Point the address at some other endpoint and the protocol is no longer
+guessable, so an interface-format picker appears. `AI_API_FORMAT` then decides
+which one:
 
 | Format | AI_API_FORMAT | Request | Auth header |
 |--------|---------------|---------|-------------|
 | OpenAI compatible | openai (default) | `POST {baseUrl}/chat/completions` | `Authorization: Bearer` |
 | Anthropic compatible | anthropic | `POST {baseUrl}/messages` | `x-api-key` |
-
-| Provider | AI_PROVIDER | AI_BASE_URL | Recommended Models |
-|----------|-------------|-------------|-------------------|
-| OpenAI | openai | https://api.openai.com/v1 | gpt-5 |
-| Anthropic | openai | https://api.anthropic.com/v1 | claude-sonnet-4-5 |
-| DeepSeek | openai | https://api.deepseek.com/v1 | deepseek-chat |
-| Kimi (Moonshot) | openai | https://api.moonshot.cn/v1 | kimi-k2-0905-preview |
-| GitHub Copilot | copilot | auto-detected | gpt-4.1 / gpt-6-luna |
-
-Several providers expose both protocols. DeepSeek for instance also answers on
-`https://api.deepseek.com/anthropic/v1` and Kimi on
-`https://api.moonshot.cn/anthropic/v1`, both speaking the Anthropic protocol.
-In the profile page, pick the provider and then the interface format — the
-endpoint and model default fill in accordingly.
 
 GitHub Copilot speaks its own protocol, so `AI_API_FORMAT` does not apply to it.
 

@@ -77,14 +77,12 @@ test.afterEach(() => {
 test('resolveAdapter picks the openai adapter by default', () => {
   assert.equal(resolveAdapter('openai'), 'openai')
   assert.equal(resolveAdapter('deepseek'), 'openai')
-  assert.equal(resolveAdapter('kimi'), 'openai')
   assert.equal(resolveAdapter(undefined), 'openai')
   assert.equal(resolveAdapter(''), 'openai')
 })
 
 test('resolveAdapter picks the anthropic adapter for the anthropic format', () => {
   assert.equal(resolveAdapter('deepseek', 'anthropic'), 'anthropic')
-  assert.equal(resolveAdapter('kimi', 'anthropic'), 'anthropic')
   assert.equal(resolveAdapter('openai', 'anthropic'), 'anthropic')
 })
 
@@ -97,6 +95,15 @@ test('resolveAdapter keeps copilot on its own adapter regardless of format', () 
 test('resolveAdapter honours a legacy provider named anthropic', () => {
   assert.equal(resolveAdapter('anthropic'), 'anthropic')
   assert.equal(resolveAdapter('anthropic', 'openai'), 'anthropic')
+})
+
+test('a stale custom provider still takes its adapter from the format', () => {
+  // The UI no longer offers a "custom" provider, but a config saved while it
+  // existed can still reach the backend.
+  assert.equal(resolveAdapter('custom', 'openai'), 'openai')
+  assert.equal(resolveAdapter('custom', 'anthropic'), 'anthropic')
+  // A custom endpoint without a stated format falls back to OpenAI.
+  assert.equal(resolveAdapter('custom'), 'openai')
 })
 
 test('the openai format posts to /chat/completions with a bearer token', async () => {

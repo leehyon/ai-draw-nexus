@@ -4,6 +4,7 @@
  */
 import {
   getProviderMeta,
+  PROVIDERS,
   DEFAULT_PROVIDER,
   DEFAULT_FORMAT,
   type LLMFormat,
@@ -14,7 +15,7 @@ const PASSWORD_STORAGE_KEY = 'ai-draw-access-password'
 const LLM_CONFIG_STORAGE_KEY = 'ai-draw-llm-config'
 
 export interface LLMConfig {
-  provider: string // 'openai' | 'deepseek' | 'kimi' | 'copilot'
+  provider: string // 'openai' | 'deepseek' | 'copilot'
   /** Wire protocol of the endpoint: 'openai' (chat/completions) or 'anthropic' (messages). */
   format: LLMFormat
   baseUrl: string
@@ -142,8 +143,15 @@ export const quotaService = {
     if (!stored) return null
     try {
       const parsed = JSON.parse(stored) as Partial<LLMConfig>
+      // A config saved while there was a separate "custom" provider keeps
+      // its endpoint and protocol; the provider becomes the default one and
+      // the endpoint, being off the vendor's own, still brings the format
+      // picker back.
+      const provider = PROVIDERS.some((p) => p.id === parsed.provider)
+        ? parsed.provider!
+        : DEFAULT_PROVIDER
       return {
-        provider: parsed.provider || DEFAULT_PROVIDER,
+        provider,
         format: parsed.format || DEFAULT_FORMAT,
         baseUrl: parsed.baseUrl || '',
         apiKey: parsed.apiKey || '',

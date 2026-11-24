@@ -10,10 +10,9 @@ import {
   FORMATS,
   getProviderMeta,
   getFormatMeta,
-  getDefaultBaseUrl,
-  getDefaultModelId,
   isKnownBaseUrl,
   isKnownModelId,
+  CUSTOM_BASE_URL_PLACEHOLDERS,
   DEFAULT_PROVIDER,
   DEFAULT_FORMAT,
   type LLMFormat,
@@ -283,28 +282,44 @@ function LLMConfigSection({
   const meta = getProviderMeta(config.provider)
   const formatMeta = getFormatMeta(config.format)
 
-  // Switching provider swaps in that provider's endpoint, unless the user
-  // has already typed a custom one.
+  // The endpoint decides whether the protocol has to be stated. A vendor's
+  // own endpoint speaks a known protocol, so no choice is needed. Point the
+  // address somewhere else and the protocol is no longer guessable, so the
+  // picker appears.
+  const usesCustomEndpoint = !!config.baseUrl && config.baseUrl !== meta.defaultBaseUrl
+  const showFormat = meta.supportsFormat && usesCustomEndpoint
+
+  // Switching provider swaps in that provider's endpoint, model and native
+  // protocol. A URL the user typed is kept, since it may point at a gateway
+  // that serves several vendors.
   const handleProviderChange = (provider: string) => {
+    const next = getProviderMeta(provider)
     const keepCustomBaseUrl = !isKnownBaseUrl(config.baseUrl)
-    const keepCustomModel = !!config.modelId && !isKnownModelId(provider, config.format, config.modelId)
+    const keepCustomModel = !!config.modelId && !isKnownModelId(config.modelId)
     setConfig({
       ...config,
       provider,
-      baseUrl: keepCustomBaseUrl ? config.baseUrl : getDefaultBaseUrl(provider, config.format),
+      format: next.nativeFormat,
+      baseUrl: keepCustomBaseUrl ? config.baseUrl : next.defaultBaseUrl,
       modelId: keepCustomModel ? config.modelId : '',
     })
   }
 
-  // Switching the wire protocol swaps the endpoint path and the default
-  // model, because the two live at different URLs.
+  // Only a custom endpoint needs this: the protocol cannot be inferred from
+  // a vendor, so the user picks it.
   const handleFormatChange = (format: LLMFormat) => {
-    const keepCustomBaseUrl = !isKnownBaseUrl(config.baseUrl)
+    setConfig({ ...config, format })
+  }
+
+  // Editing the address may take it off the vendor's endpoint, which brings
+  // the protocol picker back.
+  const handleBaseUrlChange = (baseUrl: string) => {
+    const next = getProviderMeta(config.provider)
+    const stillVendorEndpoint = baseUrl === next.defaultBaseUrl
     setConfig({
       ...config,
-      format,
-      baseUrl: keepCustomBaseUrl ? config.baseUrl : getDefaultBaseUrl(config.provider, format),
-      modelId: '',
+      baseUrl,
+      format: stillVendorEndpoint ? next.nativeFormat : config.format,
     })
   }
 
@@ -331,25 +346,24 @@ function LLMConfigSection({
           </select>
         </div>
 
-        {/* 接口格式 */}
-        <div>
-          <label className="mb-1 block text-xs text-muted">接口格式</label>
-          <select
-            value={config.format}
-            onChange={(e) => handleFormatChange(e.target.value as LLMFormat)}
-            disabled={!meta.selectableFormat}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {FORMATS.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-muted">
-            {meta.selectableFormat ? formatMeta.hint : 'Copilot 使用自有协议，无需选择接口格式'}
-          </p>
-        </div>
+        {/* 接口格式 — shown once the endpoint is no longer the vendor's own */}
+        {showFormat && (
+          <div>
+            <label className="mb-1 block text-xs text-muted">接口格式</label>
+            <select
+              value={config.format}
+              onChange={(e) => handleFormatChange(e.target.value as LLMFormat)}
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none"
+            >
+              {FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-muted">{formatMeta.hint}</p>
+          </div>
+        )}
 
         {/* Base URL */}
         <div>
@@ -359,8 +373,10 @@ function LLMConfigSection({
           <Input
             type="text"
             value={config.baseUrl}
-            onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
-            placeholder={meta.baseUrlPlaceholder}
+            onChange={(e) => handleBaseUrlChange(e.target.value)}
+            placeholder={
+              showFormat ? CUSTOM_BASE_URL_PLACEHOLDERS[config.format] : meta.baseUrlPlaceholder
+            }
           />
         </div>
 
@@ -392,7 +408,7 @@ function LLMConfigSection({
             type="text"
             value={config.modelId}
             onChange={(e) => setConfig({ ...config, modelId: e.target.value })}
-            placeholder={getDefaultModelId(config.provider, config.format)}
+            placeholder={meta.defaultModelId}
           />
         </div>
 
