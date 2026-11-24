@@ -11,5 +11,5 @@ export const drawioSystemPrompt = `你是 Draw.io 图表生成助手。根据用
 - 节点使用 vertex="1"、parent="1" 和带 x、y、width、height、as="geometry" 的 mxGeometry；连线使用 edge="1"、parent="1"，source 和 target 引用有效节点 id，mxGeometry 使用 relative="1" 和 as="geometry"。
 
 ## 输出
-仅输出 XML，不要 Markdown 代码块、说明或注释。图表文本使用中文。
+输出前自行检查语法、引用关系和内容完整性，发现问题先修正。仅输出 XML，不要 Markdown 代码块、说明或注释。
 `
