@@ -12,14 +12,35 @@ import {
 import { generateThumbnail } from '@/lib/thumbnail'
 import { aiService } from '@/services/aiService'
 import { validateContent } from '@/lib/validators'
+import { runAutoFix } from '@/lib/autoFix'
 import { useToast } from '@/hooks/useToast'
 import type { PayloadMessage, EngineType, Attachment, ContentPart } from '@/types'
 
 // Enable streaming by default, can be configured
 const USE_STREAMING = true
 
-// Maximum retry attempts for Mermaid auto-fix
-const MAX_MERMAID_FIX_ATTEMPTS = 3
+// Maximum retry attempts for the auto-fix loop.
+const MAX_FIX_ATTEMPTS = 3
+
+/**
+ * Engines that get an auto-fix loop when the model returns code that does not
+ * render.
+ *
+ * Mermaid and PlantUML qualify: both report a precise, actionable error —
+ * Mermaid from a real parser, PlantUML from a real render — so the model has
+ * something to work with. Excalidraw and Draw.io only report "invalid JSON"
+ * or "invalid XML", which is not enough for the model to locate the problem,
+ * so they fail fast instead of burning three round trips.
+ */
+const AUTO_FIX_ENGINES: EngineType[] = ['mermaid', 'plantuml']
+
+/** The name of each engine, as it should appear in a fix request. */
+const ENGINE_LABELS: Record<EngineType, string> = {
+  mermaid: 'Mermaid',
+  plantuml: 'PlantUML',
+  excalidraw: 'Excalidraw',
+  drawio: 'Draw.io',
+}
 
 /**
  * Build multimodal content from text, attachments, and optional current thumbnail
@@ -171,18 +192,18 @@ export function useAIGenerate() {
         )
       }
 
-      // Validate the generated content with auto-fix for Mermaid
-      console.log('finalCode', finalCode)
+      // Validate the generated content, and let the model fix it when the
+      // engine reports a precise error.
       let validatedCode = finalCode
       let validation = await validateContent(validatedCode, engineType)
 
-      // Auto-fix mechanism for Mermaid engine
-      if (!validation.valid && engineType === 'mermaid') {
-        validatedCode = await attemptMermaidAutoFix(
+      if (!validation.valid && AUTO_FIX_ENGINES.includes(engineType)) {
+        validatedCode = await attemptAutoFix(
           validatedCode,
           validation.error || 'Unknown error',
           systemPrompt,
-          assistantMsgId
+          assistantMsgId,
+          engineType
         )
         // Re-validate after fix attempts
         validation = await validateContent(validatedCode, engineType)
@@ -315,15 +336,17 @@ export function useAIGenerate() {
 
       let finalCode = extractCode(response, engineType)
 
-      // Validate the generated content with auto-fix for Mermaid
+      // Validate the generated content, and let the model fix it when the
+      // engine reports a precise error.
       let validatedCode = finalCode
       let validation = await validateContent(validatedCode, engineType)
-      if (!validation.valid && engineType === 'mermaid') {
-        validatedCode = await attemptMermaidAutoFix(
+      if (!validation.valid && AUTO_FIX_ENGINES.includes(engineType)) {
+        validatedCode = await attemptAutoFix(
           validatedCode,
           validation.error || 'Unknown error',
           systemPrompt,
-          assistantMsgId
+          assistantMsgId,
+          engineType
         )
         validation = await validateContent(validatedCode, engineType)
       }
@@ -554,66 +577,57 @@ export function useAIGenerate() {
   }
 
   /**
-   * Attempt to auto-fix Mermaid code errors by asking AI to fix them
+   * Attempt to auto-fix an engine's code errors by asking AI to fix them.
+   *
+   * The engine's own error is fed back with the code, so the model can see
+   * what the renderer complained about. Each attempt is validated again; the
+   * first valid result wins.
    */
-  const attemptMermaidAutoFix = async (
+  const attemptAutoFix = async (
     failedCode: string,
     errorMessage: string,
     systemPrompt: string,
-    assistantMsgId: string
+    assistantMsgId: string,
+    engineType: EngineType
   ): Promise<string> => {
-    let currentCode = failedCode
-    let currentError = errorMessage
-    let attempts = 0
+    const label = ENGINE_LABELS[engineType]
 
-    while (attempts < MAX_MERMAID_FIX_ATTEMPTS) {
-      attempts++
+    return runAutoFix(failedCode, errorMessage, {
+      engineLabel: label,
+      maxAttempts: MAX_FIX_ATTEMPTS,
 
-      updateMessage(assistantMsgId, {
-        content: `修复报错 (尝试 ${attempts}/${MAX_MERMAID_FIX_ATTEMPTS})...\n错误: ${currentError}`,
-        status: 'streaming',
-      })
+      generate: async (fixPrompt, onChunk) => {
+        const messages: PayloadMessage[] = [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: fixPrompt },
+        ]
+        setMessages(messages)
 
-      const fixPrompt = `请修复下面 Mermaid 代码中的错误，只返回修复后的代码。
-      报错："""${currentError}"""
-      当前代码："""${currentCode}"""`
-
-      const messages: PayloadMessage[] = [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: fixPrompt },
-      ]
-
-      setMessages(messages)
-
-      let fixedCode: string
-      if (USE_STREAMING) {
-        const response = await aiService.streamChat(
-          messages,
-          (_chunk, accumulated) => {
-            updateMessage(assistantMsgId, {
-              content: `修复报错 (尝试 ${attempts}/${MAX_MERMAID_FIX_ATTEMPTS})...\n\n${accumulated}`,
-            })
-          }
-        )
-        fixedCode = extractCode(response, 'mermaid')
-      } else {
+        if (USE_STREAMING) {
+          const response = await aiService.streamChat(messages, (_chunk, accumulated) => {
+            onChunk?.(accumulated)
+          })
+          return extractCode(response, engineType)
+        }
         const response = await aiService.chat(messages)
-        fixedCode = extractCode(response, 'mermaid')
-      }
+        return extractCode(response, engineType)
+      },
 
-      // Validate the fixed code
-      const validation = await validateContent(fixedCode, 'mermaid')
-      if (validation.valid) {
-        return fixedCode
-      }
+      validate: (code) => validateContent(code, engineType),
 
-      // Update for next iteration
-      currentCode = fixedCode
-      currentError = validation.error || 'Unknown error'
-    }
+      onAttempt: (attempt, maxAttempts, error) => {
+        updateMessage(assistantMsgId, {
+          content: `修复报错 (尝试 ${attempt}/${maxAttempts})...\n错误: ${error}`,
+          status: 'streaming',
+        })
+      },
 
-    // Return the last attempted code (will be validated again in caller)
-    return currentCode
+      onProgress: (attempt, maxAttempts, accumulated) => {
+        updateMessage(assistantMsgId, {
+          content: `修复报错 (尝试 ${attempt}/${maxAttempts})...\n\n${accumulated}`,
+        })
+      },
+    })
   }
 
   return { generate, retryLast }
