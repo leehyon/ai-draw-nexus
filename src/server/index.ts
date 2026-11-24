@@ -2,6 +2,7 @@ import express from 'express'
 import fetch from 'node-fetch'
 import bodyParser from 'body-parser'
 import path from 'path'
+import { existsSync } from 'node:fs'
 import { callResponses } from '../../functions/api/_shared/ai-providers.ts'
 import { streamResponses } from '../../functions/api/_shared/stream-responses.ts'
 import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
@@ -53,6 +54,35 @@ function validateAccessPassword(request: Request | Express.Request, env: Record<
 
 const app = express()
 app.use(bodyParser.json())
+
+/**
+ * Serves the built frontend, so one process can host the whole app.
+ *
+ * The API routes are registered first, so they win; anything else that is not
+ * an API call falls back to index.html, which is what a single-page app needs
+ * for client-side routes such as /editor/<id>.
+ *
+ * The route is written as middleware rather than a path pattern because the
+ * pattern syntax differs between Express 4 and 5.
+ */
+function serveFrontend() {
+  const distDir = path.resolve(process.cwd(), 'dist')
+  const indexFile = path.join(distDir, 'index.html')
+
+  if (!existsSync(indexFile)) {
+    console.log(`No frontend build at ${distDir} — serving the API only. Run "pnpm run build" to add it.`)
+    return
+  }
+
+  app.use(express.static(distDir))
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+    if (req.path.startsWith('/api/')) return next()
+    res.sendFile(indexFile)
+  })
+
+  console.log(`Serving the frontend build from ${distDir}`)
+}
 
 function setCors(res: express.Response) {
   Object.entries(corsHeaders).forEach(([k, v]) => res.setHeader(k, v as string))
@@ -160,4 +190,7 @@ app.get('/api/health', (_req, res) => {
 })
 
 const port = process.env.LOCAL_API_PORT ? Number(process.env.LOCAL_API_PORT) : 8790
-app.listen(port, () => console.log(`Local API server listening on http://localhost:${port}`))
+const host = process.env.LOCAL_API_HOST || '0.0.0.0'
+
+serveFrontend()
+app.listen(port, host, () => console.log(`Local API server listening on http://${host}:${port}`))

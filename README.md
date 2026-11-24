@@ -147,17 +147,18 @@ Notes:
 ### 3. Start Development Server
 
 ```bash
-# Start frontend + backend together (Wrangler Pages)
+# Start frontend + backend together (local Express, no wrangler needed)
 pnpm run dev
 # Visit http://localhost:8787
 
-# Start frontend + backend together locally
-pnpm run dev:local
+# Use Wrangler to emulate Cloudflare Pages Functions (when editing functions/api/**)
+pnpm run dev:cloudflare
 # Visit http://localhost:8787
 
 # Or run separately:
-pnpm run dev:frontend   # Vite only (http://localhost:8787)
-pnpm run dev:backend    # Wrangler Pages API only (http://localhost:8790)
+pnpm run dev:frontend       # Vite only (http://localhost:8787)
+pnpm run dev:local-backend  # Local Express API only (http://localhost:8790)
+pnpm run dev:backend        # Wrangler Pages API only (http://localhost:8790)
 ```
 
 **Note**: Access `http://localhost:8787` during development. Vite serves the frontend on

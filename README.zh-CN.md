@@ -140,25 +140,35 @@ AI_MODEL_ID=gpt-6-luna
 ### 3. 启动开发服务器
 
 ```bash
-# 同时启动前端和后端 Wrangler Pages
+# 同时启动前端和后端（本地 Express，不依赖 wrangler）
 pnpm run dev
 # 访问 http://localhost:8787
 
-# 本地同时启动
-pnpm run dev:local
+# 用 Wrangler 模拟 Cloudflare Pages Functions（改 functions/api/** 时用）
+pnpm run dev:cloudflare
 # 访问 http://localhost:8787
 
 # 或者分别启动：
-pnpm run dev:frontend   # 仅 Vite (http://localhost:8787)
-pnpm run dev:backend    # 仅 Wrangler Pages API (http://localhost:8790)
+pnpm run dev:frontend       # 仅 Vite (http://localhost:8787)
+pnpm run dev:local-backend  # 仅本地 Express API (http://localhost:8790)
+pnpm run dev:backend        # 仅 Wrangler Pages API (http://localhost:8790)
 ```
 
 **注意**：开发时访问 `http://localhost:8787`。Vite 在 8787 提供前端，并把 `/api` 代理到
 8790 的后端。端口被占用时可用环境变量覆盖：
 `VITE_PORT=8788 VITE_API_PORT=8791 pnpm run dev`。
 
-**端口分配**：前端 `8787`（Vite）· API `8790`（Wrangler Pages Function；用
-`pnpm run dev:local` 时则是本地 Express 服务）· 刻意不使用 `5173`。
+**端口分配**：前端 `8787`（Vite）· API `8790`（本地 Express；用
+`pnpm run dev:cloudflare` 时则是 Wrangler Pages Function）· 刻意不使用 `5173`。
+
+### 自托管部署
+
+```bash
+pnpm run build   # 产出 dist/（前端）和 dist-server/（后端）
+pnpm start       # 一个进程同时提供 API 和前端，默认 http://localhost:8790
+```
+
+systemd 与 nginx 的配置见 [deploy.md](./deploy.md)。
 
 ## Cloudflare Pages 部署
 
