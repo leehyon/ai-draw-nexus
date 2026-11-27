@@ -364,7 +364,7 @@ function LLMConfigSection({
 
         {/* Model ID */}
         <div>
-          <label className="mb-1 block text-xs text-muted">模型 ID</label>
+          <label className="mb-1 block text-xs text-muted">Model</label>
           <Input
             type="text"
             value={config.modelId}
