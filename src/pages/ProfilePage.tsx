@@ -5,11 +5,12 @@ import { quotaService, type LLMConfig } from '@/services/quotaService'
 import { useToast } from '@/hooks/useToast'
 import { Settings, Eye, EyeOff, Cpu } from 'lucide-react'
 import {
-  PROVIDERS,
+  VISIBLE_PROVIDERS,
   getProviderMeta,
   isKnownModelId,
   DEFAULT_PROVIDER,
 } from '@/constants/providers'
+import { aiService } from '@/services/aiService'
 
 export function ProfilePage() {
   const [activeTab] = useState('settings')
@@ -264,6 +265,8 @@ function LLMConfigSection({
   onReset,
 }: LLMConfigSectionProps) {
   const meta = getProviderMeta(config.provider)
+  const [isTesting, setIsTesting] = useState(false)
+  const { success, error: showError } = useToast()
 
   // Switching provider swaps in that provider's endpoint and model. The
   // custom entry starts blank so the user can type the endpoint.
@@ -278,6 +281,27 @@ function LLMConfigSection({
     })
   }
 
+  const handleTest = async () => {
+    setIsTesting(true)
+    try {
+      const result = await aiService.testLLM({
+        provider: config.provider,
+        baseUrl: config.baseUrl,
+        apiKey: config.apiKey,
+        modelId: config.modelId,
+      })
+      if (result.ok) {
+        success(result.message ? `连接成功：${result.message}` : '连接成功')
+      } else {
+        showError(result.error || '连接失败')
+      }
+    } catch (err) {
+      showError(err instanceof Error ? err.message : '测试失败')
+    } finally {
+      setIsTesting(false)
+    }
+  }
+
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
@@ -287,13 +311,13 @@ function LLMConfigSection({
       <div className="space-y-3">
         {/* Provider 选择 */}
         <div>
-          <label className="mb-1 block text-xs text-muted">API类型</label>
+          <label className="mb-1 block text-xs text-muted">Provider</label>
           <select
             value={config.provider}
             onChange={(e) => handleProviderChange(e.target.value)}
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-primary focus:border-accent focus:outline-none"
           >
-            {PROVIDERS.map((p) => (
+            {VISIBLE_PROVIDERS.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>
@@ -304,23 +328,14 @@ function LLMConfigSection({
         {/* Base URL */}
         <div>
           <label className="mb-1 block text-xs text-muted">
-            {meta.autoBaseUrl ? 'API地址（留空自动探测）' : ' API地址'}
+            {meta.autoBaseUrl ? 'Base URL（留空自动探测）' : 'Base URL'}
           </label>
           <Input
             type="text"
             value={config.baseUrl}
-            onChange={
-              meta.editableBaseUrl
-                ? (e) => setConfig({ ...config, baseUrl: e.target.value })
-                : undefined
-            }
-            readOnly={!meta.editableBaseUrl}
+            onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
             placeholder={meta.baseUrlPlaceholder}
-            className={meta.editableBaseUrl ? undefined : 'bg-muted/40 text-muted'}
           />
-          {!meta.editableBaseUrl && !meta.autoBaseUrl && (
-            <p className="mt-1 text-xs text-muted">该服务商的地址固定，如需自建网关请选「自定义」</p>
-          )}
         </div>
 
         {/* API Key */}
@@ -364,6 +379,9 @@ function LLMConfigSection({
         </p>
 
         <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={handleTest} disabled={isTesting}>
+            {isTesting ? '测试中...' : '测试连接'}
+          </Button>
           <Button size="sm" onClick={onSave}>
             保存
           </Button>

@@ -262,6 +262,31 @@ export const aiService = {
   },
 
   /**
+   * Tests whether a provider answers.
+   *
+   * The endpoint, the key and the model are checked before they are saved,
+   * so the first thing that says whether they are right is not a drawing
+   * that never comes.
+   */
+  async testLLM(config: {
+    provider: string
+    baseUrl: string
+    apiKey: string
+    modelId: string
+  }): Promise<{ ok: boolean; message?: string; error?: string }> {
+    const response = await fetch(`${API_BASE_URL}/test-llm`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(config),
+    })
+
+    return await response.json().catch(() => ({
+      ok: false,
+      error: `测试失败（HTTP ${response.status}）`,
+    }))
+  },
+
+  /**
    * Parse URL content and convert to markdown
    */
   async parseUrl(url: string): Promise<ParseUrlResponse> {

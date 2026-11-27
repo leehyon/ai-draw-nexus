@@ -139,15 +139,10 @@ export const quotaService = {
     if (!stored) return null
     try {
       const parsed = JSON.parse(stored) as Partial<LLMConfig>
-      let provider = PROVIDERS.some((p) => p.id === parsed.provider) ? parsed.provider! : DEFAULT_PROVIDER
-      let baseUrl = parsed.baseUrl || ''
-
-      // A named vendor's endpoint is fixed, so a config that points one
-      // somewhere else becomes a custom endpoint and keeps its address.
-      const meta = getProviderMeta(provider)
-      if (meta.editableBaseUrl === false && meta.autoBaseUrl === false && baseUrl && baseUrl !== meta.defaultBaseUrl) {
-        provider = 'custom'
-      }
+      // Every endpoint may be changed, so the address is kept as it was
+      // typed; only a provider that is not known falls back to the default.
+      const provider = PROVIDERS.some((p) => p.id === parsed.provider) ? parsed.provider! : DEFAULT_PROVIDER
+      const baseUrl = parsed.baseUrl || ''
 
       return {
         provider,

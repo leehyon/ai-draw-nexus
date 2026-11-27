@@ -5,6 +5,7 @@ import { callResponses } from './_shared/ai-providers'
 import { streamResponses } from './_shared/stream-responses'
 import { callCopilot, streamCopilot } from './_shared/copilot'
 import { validateImageParts } from './_shared/attachments'
+import { callAnthropic, streamAnthropic } from './_shared/anthropic'
 
 interface PagesContext {
   request: Request
@@ -28,10 +29,15 @@ function createEffectiveEnv(env: Env, llmConfig?: LLMConfig): Env {
 
 /**
  * Copilot has its own adapter because its endpoint and credential are
- * discovered per account; everything else speaks the Responses API.
+ * discovered per account; Anthropic has its own because it speaks another
+ * protocol. Everything else speaks the Responses API.
  */
 function isCopilot(env: Env): boolean {
   return (env.AI_PROVIDER || '').toLowerCase() === 'copilot'
+}
+
+function isAnthropic(env: Env): boolean {
+  return (env.AI_PROVIDER || '').toLowerCase() === 'anthropic'
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => {
@@ -77,14 +83,19 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
     const quotaHeaders = { ...corsHeaders, 'X-Quota-Exempt': effectiveExempt ? 'true' : 'false' }
 
     if (stream) {
+      if (isAnthropic(effectiveEnv)) {
+        return streamAnthropic(messages, effectiveEnv, effectiveExempt)
+      }
       return isCopilot(effectiveEnv)
         ? streamCopilot(messages, effectiveEnv, effectiveExempt)
         : streamResponses(messages, effectiveEnv, effectiveExempt)
     }
 
-    const response = isCopilot(effectiveEnv)
-      ? await callCopilot(messages, effectiveEnv)
-      : await callResponses(messages, effectiveEnv)
+    const response = isAnthropic(effectiveEnv)
+      ? await callAnthropic(messages, effectiveEnv)
+      : isCopilot(effectiveEnv)
+        ? await callCopilot(messages, effectiveEnv)
+        : await callResponses(messages, effectiveEnv)
 
     return new Response(JSON.stringify({ content: response }), {
       headers: { ...quotaHeaders, 'Content-Type': 'application/json' },

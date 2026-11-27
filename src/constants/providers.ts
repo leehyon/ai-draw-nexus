@@ -2,22 +2,31 @@
  * Provider metadata for the custom LLM configuration.
  *
  * The app speaks one protocol — the OpenAI Responses API — so a provider
- * only has to say where its endpoint is. A named vendor has a fixed
- * endpoint, so the form shows its address without letting it be changed.
- * The **custom** entry is the one that takes a different endpoint.
+ * only has to say where its endpoint is. Every endpoint may be changed: a
+ * gateway in front of a vendor is as common as the vendor itself, and a
+ * local model has an address that only the machine knows.
  *
- * GitHub Copilot differs: its endpoint is detected per account by the
- * backend, so it has no address to show at all.
+ * GitHub Copilot is not offered here: its endpoint and credential are
+ * discovered per account by the backend, so it is set through the
+ * environment instead of this form.
  */
 
-export type LLMProvider = 'openai' | 'deepseek' | 'copilot' | 'custom'
+export type LLMProvider =
+  | 'openai'
+  | 'deepseek'
+  | 'moonshot'
+  | 'minimax'
+  | 'ollama'
+  | 'anthropic'
+  | 'copilot'
+  | 'custom'
 
 export interface ProviderMeta {
   /** Value stored in the saved config. */
   id: LLMProvider
   /** Label shown in the dropdown. */
   label: string
-  /** Default endpoint; empty when there is none. */
+  /** Default endpoint. */
   defaultBaseUrl: string
   /** Default model id, used as a placeholder. */
   defaultModelId: string
@@ -27,14 +36,17 @@ export interface ProviderMeta {
   keyPlaceholder: string
   /** Placeholder for the endpoint field. */
   baseUrlPlaceholder: string
-  /** Whether the endpoint may be left empty. */
+  /** Whether the endpoint may be left empty (the backend finds it). */
   autoBaseUrl: boolean
+  /** Whether the key may be left empty. */
+  optionalKey?: boolean
   /**
-   * Whether the endpoint can be typed in. A named vendor has a fixed
-   * endpoint, so its field is shown but not editable; only the custom entry
-   * lets the user point the app somewhere else.
+   * Whether the entry is offered in the dropdown.
+   *
+   * A hidden entry is still known: a config that was saved with it keeps
+   * working.
    */
-  editableBaseUrl: boolean
+  hidden?: boolean
 }
 
 export const PROVIDERS: ProviderMeta[] = [
@@ -47,7 +59,6 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     baseUrlPlaceholder: 'https://api.openai.com/v1',
     autoBaseUrl: false,
-    editableBaseUrl: false,
   },
   {
     id: 'deepseek',
@@ -58,18 +69,47 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     baseUrlPlaceholder: 'https://api.deepseek.com',
     autoBaseUrl: false,
-    editableBaseUrl: false,
   },
   {
-    id: 'copilot',
-    label: 'GitHub Copilot',
-    defaultBaseUrl: '',
-    defaultModelId: 'gpt-6-luna',
-    keyLabel: 'GitHub Token',
-    keyPlaceholder: 'gho_... / github_pat_...',
-    baseUrlPlaceholder: '留空即可自动探测',
-    autoBaseUrl: true,
-    editableBaseUrl: false,
+    id: 'moonshot',
+    label: 'Kimi',
+    defaultBaseUrl: 'https://api.moonshot.cn/v1',
+    defaultModelId: 'moonshot-v1-32k',
+    keyLabel: 'API Key',
+    keyPlaceholder: 'sk-...',
+    baseUrlPlaceholder: 'https://api.moonshot.cn/v1',
+    autoBaseUrl: false,
+  },
+  {
+    id: 'minimax',
+    label: 'MiniMax',
+    defaultBaseUrl: 'https://api.minimaxi.com/v1',
+    defaultModelId: 'MiniMax-M1',
+    keyLabel: 'API Key',
+    keyPlaceholder: 'sk-...',
+    baseUrlPlaceholder: 'https://api.minimaxi.com/v1',
+    autoBaseUrl: false,
+  },
+  {
+    id: 'ollama',
+    label: 'Ollama',
+    defaultBaseUrl: 'http://127.0.0.1:11434/v1',
+    defaultModelId: 'qwen3',
+    keyLabel: 'API Key（可选）',
+    keyPlaceholder: '本地模型可不填',
+    baseUrlPlaceholder: 'http://127.0.0.1:11434/v1',
+    autoBaseUrl: false,
+    optionalKey: true,
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic',
+    defaultBaseUrl: 'https://api.anthropic.com/v1',
+    defaultModelId: 'claude-sonnet-4-5',
+    keyLabel: 'API Key',
+    keyPlaceholder: 'sk-ant-...',
+    baseUrlPlaceholder: 'https://api.anthropic.com/v1',
+    autoBaseUrl: false,
   },
   {
     id: 'custom',
@@ -80,9 +120,31 @@ export const PROVIDERS: ProviderMeta[] = [
     keyPlaceholder: 'sk-...',
     baseUrlPlaceholder: 'https://your-gateway.example.com/v1',
     autoBaseUrl: false,
-    editableBaseUrl: true,
+    optionalKey: true,
+  },
+  {
+    id: 'copilot',
+    label: 'GitHub Copilot',
+    defaultBaseUrl: '',
+    defaultModelId: 'gpt-6-luna',
+    keyLabel: 'GitHub Token',
+    keyPlaceholder: 'gho_... / github_pat_...',
+    baseUrlPlaceholder: '留空即可自动探测',
+    autoBaseUrl: true,
+    hidden: true,
   },
 ]
+
+/**
+ * The providers the form offers, in the order they are listed.
+ *
+ * The order is the name's own: the list is read, so it reads in order. The
+ * custom entry has no name in Latin letters and lands last, which is where
+ * it belongs anyway.
+ */
+export const VISIBLE_PROVIDERS: ProviderMeta[] = PROVIDERS.filter(
+  (p) => !p.hidden,
+).sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0))
 
 export const DEFAULT_PROVIDER: LLMProvider = 'openai'
 

@@ -5,8 +5,10 @@ import { existsSync } from 'node:fs'
 import { callResponses } from '../../functions/api/_shared/ai-providers.ts'
 import { streamResponses } from '../../functions/api/_shared/stream-responses.ts'
 import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
+import { callAnthropic, streamAnthropic } from '../../functions/api/_shared/anthropic.ts'
 import { parseUrlContent } from '../../functions/api/_shared/parse-url.ts'
 import { runDiagramValidation } from '../../functions/api/_shared/validate-diagram.ts'
+import { testLLMConnection } from '../../functions/api/_shared/test-llm.ts'
 import { validateImageParts } from '../../functions/api/_shared/attachments.ts'
 import { blockedUrlReason, fetchPageOnce } from './ssrf.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
@@ -162,6 +164,7 @@ app.post('/api/chat', async (req, res) => {
 
     const provider = (effectiveEnv.AI_PROVIDER || 'openai').toLowerCase()
     const isCopilot = provider === 'copilot'
+    const isAnthropic = provider === 'anthropic'
 
     // Provide sensible defaults for provider base URLs when not set
     if (!effectiveEnv.AI_BASE_URL && !isCopilot) {
@@ -182,15 +185,19 @@ app.post('/api/chat', async (req, res) => {
     }
 
     if (body.stream) {
-      const upstream = isCopilot
-        ? await streamCopilot(messages, sharedEnv, false)
-        : await streamResponses(messages, sharedEnv, false)
+      const upstream = isAnthropic
+        ? await streamAnthropic(messages, sharedEnv, false)
+        : isCopilot
+          ? await streamCopilot(messages, sharedEnv, false)
+          : await streamResponses(messages, sharedEnv, false)
       return pipeWebResponse(upstream, res)
     }
 
-    const content = isCopilot
-      ? await callCopilot(messages, sharedEnv)
-      : await callResponses(messages, sharedEnv)
+    const content = isAnthropic
+      ? await callAnthropic(messages, sharedEnv)
+      : isCopilot
+        ? await callCopilot(messages, sharedEnv)
+        : await callResponses(messages, sharedEnv)
     return res.json({ content })
   } catch (err) {
     console.error(err)
@@ -239,6 +246,26 @@ app.post('/api/parse-url', async (req, res) => {
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: err instanceof Error ? err.message : '解析失败' })
+  }
+})
+
+/**
+ * Tests a provider the user is about to save, so the first thing that says
+ * whether the endpoint, the key and the model are right is not a drawing
+ * that never comes.
+ */
+app.post('/api/test-llm', async (req, res) => {
+  setCors(res)
+  try {
+    const env = process.env as unknown as Record<string, string>
+    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    if (!valid) return res.status(401).json({ ok: false, error: '访问密码错误' })
+
+    const result = await testLLMConnection(req.body || {})
+    res.json(result)
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ ok: false, error: '测试失败，请稍后重试' })
   }
 })
 
