@@ -35,7 +35,7 @@ import {
  * choice made there carries over.
  */
 const START_TILE_CLASS =
-  'flex h-[92px] w-[136px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-surface transition-all hover:border-accent hover:shadow-md disabled:opacity-50'
+  'flex h-11 w-[152px] items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 transition-all hover:border-accent hover:shadow-md disabled:opacity-50'
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -579,12 +579,11 @@ export function HomePage() {
           <div className="mb-12 w-full max-w-5xl">
             <p className="mb-4 text-center text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
-                支持：
-                <span>📄 上传文档，可视化阅读</span>
+                <span>📄 上传文档可视化阅读</span>
                 <span className="text-border">·</span>
                 <span>🖼️ 上传图片复刻图表</span>
                 <span className="text-border">·</span>
-                <span>🔗 链接解析，快速解读网页</span>
+                <span>🔗 链接解析快速解读网页</span>
               </span>
             </p>
             <p className="mb-4 text-left text-sm text-muted">选一个用例，快速开始</p>
