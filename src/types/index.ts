@@ -31,6 +31,11 @@ export interface DocumentAttachment {
   type: 'document'
   content: string // Extracted text content
   fileName: string
+  /**
+   * Which parser read the file. A PDF is marked as such in the prompt, so
+   * the model knows the text came from a document and not from a web page.
+   */
+  kind: 'pdf' | 'docx' | 'text'
 }
 
 export interface UrlAttachment {

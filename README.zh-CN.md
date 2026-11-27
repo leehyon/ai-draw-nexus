@@ -14,7 +14,8 @@
 - **Excalidraw** - 手绘风格图表，简洁美观，适合头脑风暴
 - **PlantUML** - 代码生成设计图，程序员不可或缺的 UML 工具
 
-> **说明：** Draw.io 引擎目前在前端暂时下线。已创建的 Draw.io 项目仍可正常打开和渲染。
+> **说明：** Draw.io 引擎与 draw.io 本身使用同一套 XML。其校验器会指出具体问题，
+> 并在本地修掉机械性错误，draw.io 无法加载的图在进入编辑器之前就已被修正。
 
 ### 简约好用的项目管理
 
@@ -34,8 +35,13 @@
 不止于文字描述，还支持：
 
 - **文档可视化** - 上传文档，自动生成可视化图表
+  - 支持 `pdf`、`docx`，以及 `txt`、`md`、`json`、`csv`、`py`、`js`、`ts` 等文本文件
+  - 一次最多 5 个附件；文档 5MB、图片 10MB、单份文档 150k 字符以内
 - **图片复刻** - 上传图片，AI 识别并复刻图表
 - **链接解析** - 输入链接，自动解析内容并生成图表
+  - 文章页会提取正文并转成 markdown；纯文本 / markdown 文件（raw README、RFC 等）按原文读取
+  - 自动识别页面编码，中文站点常见的 GBK / Big5 / Shift-JIS 不会乱码
+  - 失败时给出明确原因（找不到、超时、页面太长、PDF 链接请改上传文件等）
 
 ## 快速开始
 
@@ -52,6 +58,43 @@
 2. 点击"新建项目"
 3. 选择引擎并命名
 4. 在编辑器中通过对话描述你的需求
+
+## Draw.io 编辑器
+
+Draw.io 引擎的画布是一个内嵌的 draw.io 编辑器。默认从官方 CDN 加载
+（`https://embed.diagrams.net`），网络访问不了时画布会一直停在
+"Loading Draw.io..."。
+
+**推荐做法是让应用自带一份**：官方发行版被下载到 `public/drawio`，由应用
+自己的源站提供，不依赖任何第三方。
+
+```bash
+npm run setup:drawio       # 下载到 public/drawio（约 110MB）
+```
+
+然后在 `.env` 里指向它：
+
+```env
+VITE_DRAWIO_BASE_URL=/drawio/index.html
+```
+
+`pnpm run dev` 和 `pnpm run build` 之前会自动执行这一步，已下载好的版本会
+直接跳过。也可以指向自建的实例：
+
+```bash
+docker run -d -p 8080:8080 jgraph/drawio
+# VITE_DRAWIO_BASE_URL=http://localhost:8080
+```
+
+注意不要用 `https://app.diagrams.net` 代替：它能访问，但返回的
+Content-Security-Policy 带 `frame-ancestors`，不允许被本地页面内嵌，
+iframe 会被浏览器拦掉。
+
+在 GitHub 发行版资源不可达的网络里下载时，可以给下载加一个代理：
+
+```bash
+DRAWIO_DOWNLOAD_BASE=https://ghproxy.net/https://github.com npm run setup:drawio
+```
 
 ## 使用技巧
 

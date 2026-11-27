@@ -6,7 +6,11 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Build output is not source: `dist-server` is compiled from the same files
+  // as `src`, and linting it reports the compiled artefacts a second time.
+  // `public/drawio` is the draw.io web app, downloaded as it is: it is not
+  // source of this project.
+  globalIgnores(['dist', 'dist-server', 'public/drawio']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

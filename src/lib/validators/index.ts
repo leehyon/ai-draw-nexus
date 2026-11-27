@@ -3,10 +3,20 @@
  */
 
 import type { EngineType } from '@/types'
+// A relative import with the extension, so the validator can be loaded by
+// the Node test run as well as by the bundler.
+import { validateAndFixDrawioXml } from '../drawio/xmlValidation.ts'
 
 export interface ValidationResult {
   valid: boolean
   error?: string
+  /**
+   * The repaired code, when a local repair made it valid.
+   *
+   * A repair that needs no taste (a missing quote, a duplicated attribute) is
+   * made here rather than by asking the model to try again.
+   */
+  fixed?: string
 }
 
 /**
@@ -108,41 +118,27 @@ export function validateExcalidraw(json: string): ValidationResult {
 
 /**
  * Drawio XML validator
- * Validates XML format and mxGraphModel structure
+ *
+ * The XML is checked against draw.io's rules, and the mechanical mistakes are
+ * repaired on the spot. What the repair cannot settle is reported as an
+ * error the model can act on: a duplicate cell id, a nested cell, a syntax
+ * error with a line and a column.
  */
 export function validateDrawio(xml: string): ValidationResult {
-  try {
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(xml, 'text/xml')
+  const result = validateAndFixDrawioXml(xml)
 
-    // Check for parsing errors
-    const parseError = doc.querySelector('parsererror')
-    if (parseError) {
-      return { valid: false, error: 'Invalid XML format: ' + parseError.textContent }
-    }
+  if (result.valid) {
+    return result.fixed
+      ? { valid: true, fixed: result.fixed }
+      : { valid: true }
+  }
 
-    // Check for mxGraphModel root element
-    const mxGraphModel = doc.querySelector('mxGraphModel')
-    if (!mxGraphModel) {
-      return { valid: false, error: 'Missing mxGraphModel root element' }
-    }
-
-    // Check for root element within mxGraphModel
-    const root = mxGraphModel.querySelector('root')
-    if (!root) {
-      return { valid: false, error: 'Missing root element within mxGraphModel' }
-    }
-
-    // Check for at least one mxCell
-    const mxCells = root.querySelectorAll('mxCell')
-    if (mxCells.length === 0) {
-      return { valid: false, error: 'No mxCell elements found' }
-    }
-
-    return { valid: true }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Invalid XML format'
-    return { valid: false, error: message }
+  return {
+    valid: false,
+    error: result.error || 'Invalid draw.io XML',
+    // A partial repair is still worth passing on: the model then sees the
+    // code with the easy mistakes already fixed.
+    ...(result.fixed ? { fixed: result.fixed } : {}),
   }
 }
 

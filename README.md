@@ -16,8 +16,10 @@ Three distinctive drawing engines to meet different needs:
 - **Excalidraw** - Hand-drawn style diagrams, clean and beautiful, great for brainstorming
 - **PlantUML** - Code-generated diagrams, an indispensable UML tool for programmers
 
-> **Note:** The Draw.io engine is temporarily disabled in the frontend. Projects
-> that already use it still open and render normally.
+> **Note:** The Draw.io engine draws from the same XML draw.io itself uses. Its
+> validator names the problem and repairs the mechanical mistakes locally, so a
+> diagram that draw.io would refuse to load is fixed before it reaches the
+> editor.
 
 ### Intuitive Project Management
 
@@ -37,8 +39,13 @@ Three distinctive drawing engines to meet different needs:
 Beyond text descriptions, also supports:
 
 - **Document Visualization** - Upload documents to auto-generate visual diagrams
+  - `pdf` and `docx`, plus text files such as `txt`, `md`, `json`, `csv`, `py`, `js`, `ts`
+  - Up to 5 attachments per message; 5MB per document, 10MB per image, 150k characters per document
 - **Image Recreation** - Upload images, AI recognizes and recreates diagrams
 - **Link Parsing** - Enter URLs to auto-parse content and generate diagrams
+  - Article pages are reduced to their text and turned into markdown; plain text and markdown files (raw READMEs, RFCs) are read as they are
+  - The page's encoding is detected, so CJK sites served as GBK / Big5 / Shift-JIS are not garbled
+  - A failure names its reason: not found, timed out, page too long, or "download the PDF and upload the file"
 
 ## Quick Start
 
@@ -55,6 +62,45 @@ Beyond text descriptions, also supports:
 2. Click "New Project"
 3. Choose an engine and name your project
 4. Use the chat panel in the editor to describe your needs
+
+## The Draw.io Editor
+
+The Draw.io engine draws in an embedded draw.io editor. By default it is
+loaded from the official CDN (`https://embed.diagrams.net`); on a network
+that cannot reach it, the canvas stays on "Loading Draw.io...".
+
+**The better setup is a copy the app serves itself**: the official release is
+downloaded into `public/drawio` and handed out by the app's own origin, so
+no third party is involved.
+
+```bash
+npm run setup:drawio       # downloads into public/drawio (~110MB)
+```
+
+Then point the app at it:
+
+```env
+VITE_DRAWIO_BASE_URL=/drawio/index.html
+```
+
+`pnpm run dev` and `pnpm run build` run this step first; a copy that is
+already there is kept. A self-hosted instance works too:
+
+```bash
+docker run -d -p 8080:8080 jgraph/drawio
+# VITE_DRAWIO_BASE_URL=http://localhost:8080
+```
+
+Do not substitute `https://app.diagrams.net`: it answers, but its
+Content-Security-Policy carries `frame-ancestors`, so the browser refuses
+the iframe.
+
+On a network where GitHub's release assets are unreachable, put a proxy in
+front of the download:
+
+```bash
+DRAWIO_DOWNLOAD_BASE=https://ghproxy.net/https://github.com npm run setup:drawio
+```
 
 ## Usage Tips
 

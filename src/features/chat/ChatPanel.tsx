@@ -9,11 +9,11 @@ import { aiService } from '@/services/aiService'
 import {
   validateImageFile,
   validateDocumentFile,
-  fileToBase64,
-  parseDocument,
+  fileToAttachment,
   selectFiles,
+  MAX_ATTACHMENTS,
   SUPPORTED_IMAGE_TYPES,
-  SUPPORTED_DOCUMENT_EXTENSIONS,
+  SUPPORTED_ATTACHMENT_ACCEPT,
 } from '@/lib/fileUtils'
 import type { Attachment, ImageAttachment, DocumentAttachment, UrlAttachment } from '@/types'
 
@@ -24,7 +24,8 @@ type ChatPanelProps = {
 export function ChatPanel({ onCollapse }: ChatPanelProps) {
   const [inputValue, setInputValue] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
-  const [isProcessingFile, setIsProcessingFile] = useState(false)
+  /** The files that are being read right now. */
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [urlInputValue, setUrlInputValue] = useState('')
   const [isParsingUrl, setIsParsingUrl] = useState(false)
@@ -118,60 +119,60 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
     }
   }, [inputValue])
 
-  const handleImageUpload = async () => {
-    const files = await selectFiles(SUPPORTED_IMAGE_TYPES.join(','))
-    if (!files || files.length === 0) return
+  /**
+   * Reads the files and adds them as attachments.
+   *
+   * A file that cannot be read leaves the list: shown as attached, it would
+   * go out with the message as nothing at all. The reason it could not be
+   * read is shown, so the user knows what to do about it.
+   */
+  const addFiles = async (files: File[]) => {
+    if (files.length === 0) return
 
-    setIsProcessingFile(true)
-    try {
-      const file = files[0]
-      const validation = validateImageFile(file)
-      if (!validation.valid) {
-        showError(validation.error!)
-        return
+    const room = MAX_ATTACHMENTS - attachments.length - pendingFiles.length
+    if (room <= 0) {
+      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件`)
+      return
+    }
+    if (files.length > room) {
+      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件，多出的文件没有添加`)
+    }
+
+    const accepted = files.slice(0, room)
+
+    for (const file of accepted) {
+      const check = SUPPORTED_IMAGE_TYPES.includes(file.type)
+        ? validateImageFile(file)
+        : validateDocumentFile(file)
+      if (!check.valid) {
+        showError(check.error || `不支持的文件：${file.name}`)
+        continue
       }
 
-      const dataUrl = await fileToBase64(file)
-      const imageAttachment: ImageAttachment = {
-        type: 'image',
-        dataUrl,
-        fileName: file.name,
+      setPendingFiles((prev) => [...prev, file])
+
+      try {
+        const attachment = await fileToAttachment(file)
+        setAttachments((prev) => [...prev, attachment])
+      } catch (err) {
+        showError(err instanceof Error ? err.message : `无法读取文件 ${file.name}`)
+        console.error(err)
+      } finally {
+        setPendingFiles((prev) => prev.filter((pending) => pending !== file))
       }
-      setAttachments((prev) => [...prev, imageAttachment])
-    } catch (err) {
-      showError('图片处理失败')
-      console.error(err)
-    } finally {
-      setIsProcessingFile(false)
     }
   }
 
-  const handleDocumentUpload = async () => {
-    const files = await selectFiles(SUPPORTED_DOCUMENT_EXTENSIONS.join(','))
+  const handleImageUpload = async () => {
+    const files = await selectFiles(SUPPORTED_IMAGE_TYPES.join(','))
     if (!files || files.length === 0) return
+    await addFiles(Array.from(files))
+  }
 
-    setIsProcessingFile(true)
-    try {
-      const file = files[0]
-      const validation = validateDocumentFile(file)
-      if (!validation.valid) {
-        showError(validation.error!)
-        return
-      }
-
-      const content = await parseDocument(file)
-      const docAttachment: DocumentAttachment = {
-        type: 'document',
-        content,
-        fileName: file.name,
-      }
-      setAttachments((prev) => [...prev, docAttachment])
-    } catch (err) {
-      showError('文档处理失败')
-      console.error(err)
-    } finally {
-      setIsProcessingFile(false)
-    }
+  const handleDocumentUpload = async () => {
+    const files = await selectFiles(SUPPORTED_ATTACHMENT_ACCEPT)
+    if (!files || files.length === 0) return
+    await addFiles(Array.from(files))
   }
 
   const removeAttachment = (index: number) => {
@@ -266,47 +267,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
     if (filesToProcess.length === 0) return
 
     e.preventDefault()
-    setIsProcessingFile(true)
-
-    try {
-      for (const file of filesToProcess) {
-        // 处理图片
-        if (SUPPORTED_IMAGE_TYPES.includes(file.type)) {
-          const validation = validateImageFile(file)
-          if (!validation.valid) {
-            showError(validation.error!)
-            continue
-          }
-          const dataUrl = await fileToBase64(file)
-          const imageAttachment: ImageAttachment = {
-            type: 'image',
-            dataUrl,
-            fileName: file.name || `pasted-image-${Date.now()}.png`,
-          }
-          setAttachments((prev) => [...prev, imageAttachment])
-        }
-        // 处理文档
-        else if (SUPPORTED_DOCUMENT_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext.replace('*', '')))) {
-          const validation = validateDocumentFile(file)
-          if (!validation.valid) {
-            showError(validation.error!)
-            continue
-          }
-          const content = await parseDocument(file)
-          const docAttachment: DocumentAttachment = {
-            type: 'document',
-            content,
-            fileName: file.name,
-          }
-          setAttachments((prev) => [...prev, docAttachment])
-        }
-      }
-    } catch (err) {
-      showError('粘贴文件处理失败')
-      console.error(err)
-    } finally {
-      setIsProcessingFile(false)
-    }
+    await addFiles(filesToProcess)
   }
 
   // 获取AI消息的状态显示
@@ -514,7 +475,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
       </div>
 
       {/* Attachment Preview */}
-      {attachments.length > 0 && (
+      {(attachments.length > 0 || pendingFiles.length > 0) && (
         <div className="border-t border-border px-4 py-2">
           <div className="flex flex-wrap gap-2">
             {attachments.map((att, idx) => (
@@ -547,6 +508,15 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                 </button>
               </div>
             ))}
+            {pendingFiles.map((file) => (
+              <div
+                key={file.name}
+                className="flex items-center gap-1 border border-border bg-background px-2 py-1 text-xs text-muted"
+              >
+                <Loading size="sm" />
+                <span className="max-w-24 truncate">读取 {file.name}…</span>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -570,7 +540,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
 
           {/* URL Input - 行内输入框 */}
           {showUrlInput && (
-            <div className="absolute left-0 right-0 bottom-40 flex items-center gap-2 z-10 bg-background p-2 rounded border border-border shadow-md">
+            <div className="absolute left-0 right-0 bottom-full mb-2 flex items-center gap-2 z-10 bg-background p-2 rounded border border-border shadow-md">
               <input
                 type="url"
                 placeholder="输入网址链接..."
@@ -620,7 +590,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                 size="icon"
                 title="上传图片"
                 onClick={handleImageUpload}
-                disabled={isStreaming || isProcessingFile}
+                disabled={isStreaming || pendingFiles.length > 0}
                 className="h-8 w-8"
               >
                 <ImagePlus className="h-4 w-4" />
@@ -628,9 +598,9 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                title="上传文档 (docx, txt, md)"
+                title="上传文档 (pdf, docx, txt, md 等)"
                 onClick={handleDocumentUpload}
-                disabled={isStreaming || isProcessingFile}
+                disabled={isStreaming || pendingFiles.length > 0}
                 className="h-8 w-8"
               >
                 <FileText className="h-4 w-4" />
@@ -640,15 +610,15 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                 size="icon"
                 title="添加网址链接"
                 onClick={() => setShowUrlInput(!showUrlInput)}
-                disabled={isStreaming || isProcessingFile || isParsingUrl}
+                disabled={isStreaming || pendingFiles.length > 0 || isParsingUrl}
                 className="h-8 w-8"
               >
                 <Link className="h-4 w-4" />
               </Button>
-              {isProcessingFile && (
+              {pendingFiles.length > 0 && (
                 <span className="flex items-center text-xs text-muted ml-2">
                   <Loading size="sm" className="mr-1" />
-                  处理中...
+                  读取文件中...
                 </span>
               )}
               {isParsingUrl && (
@@ -660,7 +630,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
             </div>
             <Button
               onClick={() => handleSend()}
-              disabled={(!inputValue.trim() && attachments.length === 0) || isStreaming}
+              disabled={(!inputValue.trim() && attachments.length === 0) || isStreaming || pendingFiles.length > 0}
               size="sm"
               className="h-8"
             >

@@ -35,3 +35,7 @@ dist-server
 !.dev.vars.example
 
 .wrangler
+
+# The draw.io web app, downloaded by `npm run setup:drawio`.
+# It is a 100+ MB copy of an upstream release, not source of this project.
+public/drawio

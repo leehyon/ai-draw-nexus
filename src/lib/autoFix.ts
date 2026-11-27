@@ -12,6 +12,14 @@
 export interface ValidationOutcome {
   valid: boolean
   error?: string
+  /**
+   * The repaired code, when a local repair made it valid.
+   *
+   * The validator may be able to settle the problem on its own, in which
+   * case the repaired code is what the engine should get, not the candidate
+   * the model wrote.
+   */
+  fixed?: string
 }
 
 export interface AutoFixOptions {
@@ -80,7 +88,8 @@ export async function runAutoFix(
 
     const validation = await options.validate(currentCode)
     if (validation.valid) {
-      return currentCode
+      // A validator that repaired the code itself has the better answer.
+      return validation.fixed ?? currentCode
     }
 
     currentError = validation.error || 'Unknown error'

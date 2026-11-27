@@ -1,23 +1,41 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Sparkles, Paperclip, ChevronDown, Plus, Send, Link, X, MoveRight } from 'lucide-react'
-import { Button, Loading } from '@/components/ui'
+import { Paperclip, ChevronDown, Send, Link, X, MoveRight, History, FileUp, Pencil } from 'lucide-react'
+import {
+  Button,
+  Loading,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui'
 import { AppSidebar, AppHeader, CreateProjectDialog } from '@/components/layout'
-import { ENGINES, QUICK_ACTIONS } from '@/constants'
+import { ENGINES, EXAMPLE_CASES, type ExampleCase } from '@/constants'
 import { formatDate } from '@/lib/utils'
-import type { EngineType, Project, UrlAttachment, Attachment, ImageAttachment, DocumentAttachment } from '@/types'
+import type { EngineType, Project, UrlAttachment, Attachment } from '@/types'
 import { ProjectRepository } from '@/services/projectRepository'
+import { VersionRepository } from '@/services/versionRepository'
 import { useChatStore } from '@/stores/chatStore'
 import { aiService } from '@/services/aiService'
 import { useToast } from '@/hooks/useToast'
 import {
-  fileToBase64,
-  parseDocument,
+  fileToAttachment,
   validateImageFile,
   validateDocumentFile,
+  MAX_ATTACHMENTS,
   SUPPORTED_IMAGE_TYPES,
-  SUPPORTED_DOCUMENT_EXTENSIONS,
+  SUPPORTED_ATTACHMENT_ACCEPT,
 } from '@/lib/fileUtils'
+
+/**
+ * The three ways to start that are not one of the examples: the diagrams
+ * that were made before, a file from the machine, an empty canvas.
+ *
+ * The last two draw with the engine that is chosen in the input box, so the
+ * choice made there carries over.
+ */
+const START_TILE_CLASS =
+  'flex h-[92px] w-[136px] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-surface transition-all hover:border-accent hover:shadow-md disabled:opacity-50'
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -32,11 +50,12 @@ export function HomePage() {
   const [urlInputValue, setUrlInputValue] = useState('')
   const [isParsingUrl, setIsParsingUrl] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const openFileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const setInitialPrompt = useChatStore((state) => state.setInitialPrompt)
   const { error: showError } = useToast()
 
-  // 新建项目弹窗状态
+  // 新建项目弹窗状态（侧边栏的"新建项目"按钮）
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -61,6 +80,14 @@ export function HomePage() {
     }
   }
 
+  /**
+   * The name of the engine that is chosen in the input box. The tiles that
+   * draw something say which engine they will draw with.
+   */
+  const selectedEngineLabel =
+    ENGINES.find((engine) => engine.value === selectedEngine)?.label ??
+    selectedEngine
+
   const handleQuickStart = async () => {
     if (!prompt.trim()) return
 
@@ -75,22 +102,11 @@ export function HomePage() {
       const convertedAttachments: Attachment[] = []
 
       for (const file of attachments) {
-        if (SUPPORTED_IMAGE_TYPES.includes(file.type)) {
-          const dataUrl = await fileToBase64(file)
-          const imageAtt: ImageAttachment = {
-            type: 'image',
-            dataUrl,
-            fileName: file.name,
-          }
-          convertedAttachments.push(imageAtt)
-        } else {
-          const content = await parseDocument(file)
-          const docAtt: DocumentAttachment = {
-            type: 'document',
-            content,
-            fileName: file.name,
-          }
-          convertedAttachments.push(docAtt)
+        try {
+          convertedAttachments.push(await fileToAttachment(file))
+        } catch (error) {
+          // 一个文件读不了不应该拖垮整次提交：跳过它，其余照常发送。
+          showError(error instanceof Error ? error.message : `无法读取文件 ${file.name}`)
         }
       }
 
@@ -146,24 +162,102 @@ export function HomePage() {
         // 为粘贴的图片生成文件名
         const fileName = file.name || `pasted-image-${Date.now()}.png`
         const newFile = new File([file], fileName, { type: file.type })
-        setAttachments(prev => [...prev, newFile])
+        addFile(newFile)
       }
       // 处理文档
-      else if (SUPPORTED_DOCUMENT_EXTENSIONS.some(ext => file.name.toLowerCase().endsWith(ext.replace('*', '')))) {
+      else {
         const validation = validateDocumentFile(file)
         if (!validation.valid) {
           showError(validation.error!)
           continue
         }
-        setAttachments(prev => [...prev, file])
+        addFile(file)
       }
     }
   }
 
-  const handleQuickAction = async (action: (typeof QUICK_ACTIONS)[0]) => {
-    setSelectedEngine(action.engine)
-    setPrompt(action.prompt)
-    // 自动聚焦到输入框
+  /**
+   * Adds a file to the list, as long as there is room for it.
+   */
+  const addFile = (file: File) => {
+    if (attachments.length >= MAX_ATTACHMENTS) {
+      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件`)
+      return
+    }
+    setAttachments(prev => [...prev, file])
+  }
+
+  /**
+   * Opens a file from the machine as a project, with the engine that is
+   * chosen in the input box.
+   */
+  const handleOpenLocalFile = async (file: File) => {
+    try {
+      const content = await file.text()
+      const title = file.name.replace(/\.[^/.]+$/, '') || '未命名'
+      const project = await ProjectRepository.create({
+        title,
+        engineType: selectedEngine,
+      })
+      await VersionRepository.create({
+        projectId: project.id,
+        content,
+        changeSummary: '导入',
+      })
+      navigate(`/editor/${project.id}`)
+    } catch (error) {
+      console.error('Failed to open file:', error)
+      showError('无法打开这个文件')
+    }
+  }
+
+  /**
+   * A new project with an empty canvas, with the engine that is chosen in
+   * the input box.
+   */
+  const handleBlankCanvas = async () => {
+    try {
+      const project = await ProjectRepository.create({
+        title: `Untitled-${Date.now()}`,
+        engineType: selectedEngine,
+      })
+      navigate(`/editor/${project.id}`)
+    } catch (error) {
+      console.error('Failed to create project:', error)
+    }
+  }
+
+  /**
+   * Picks one of the start cases: the prompt goes into the box, the engine is
+   * chosen, and the file of the case is attached.
+   */
+  const handleExample = async (example: ExampleCase) => {
+    setSelectedEngine(example.engine)
+    setPrompt(example.prompt)
+
+    if (!example.file) {
+      setAttachments([])
+      return
+    }
+
+    try {
+      const response = await fetch(example.file.path)
+      if (!response.ok) {
+        throw new Error(`无法加载示例文件：${example.file.name}`)
+      }
+      const blob = await response.blob()
+      const file = new File([blob], example.file.name, {
+        type: example.file.type,
+      })
+
+      // The file of the case replaces the files that were there: they belong
+      // to another request.
+      setAttachments([file])
+    } catch (error) {
+      showError(error instanceof Error ? error.message : '无法加载示例文件')
+      console.error(error)
+    }
+
     textareaRef.current?.focus()
   }
 
@@ -172,10 +266,34 @@ export function HomePage() {
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (files) {
-      setAttachments(prev => [...prev, ...Array.from(files)])
+    const files = Array.from(e.target.files || [])
+
+    // The same checks the editor's panel makes: what the parser can read,
+    // and how big it may be. A file that is refused here is refused with a
+    // reason, instead of turning into a request the server cannot take.
+    const accepted: File[] = []
+    for (const file of files) {
+      const check = SUPPORTED_IMAGE_TYPES.includes(file.type)
+        ? validateImageFile(file)
+        : validateDocumentFile(file)
+      if (!check.valid) {
+        showError(check.error || `不支持的文件：${file.name}`)
+        continue
+      }
+      accepted.push(file)
     }
+
+    const room = MAX_ATTACHMENTS - attachments.length
+    if (accepted.length > room) {
+      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件，多出的文件没有添加`)
+    }
+
+    if (room > 0 && accepted.length > 0) {
+      setAttachments(prev => [...prev, ...accepted.slice(0, room)])
+    }
+
+    // 清空 input，以便再次选择同一文件时仍能触发 change
+    e.target.value = ''
   }
 
   const removeAttachment = (index: number) => {
@@ -312,7 +430,7 @@ export function HomePage() {
                 multiple
                 onChange={handleFileChange}
                 className="hidden"
-                accept="image/*,.pdf,.doc,.docx,.txt"
+                accept={SUPPORTED_ATTACHMENT_ACCEPT}
               />
 
               {/* 底部工具栏 */}
@@ -415,6 +533,7 @@ export function HomePage() {
                             mermaid: '简洁标准的图形绘制',
                             plantuml: '基于代码的专业图表',
                             excalidraw: '优雅干净的手绘风格',
+                            drawio: '通用老派的绘图工具',
                           }
                           return (
                             <button
@@ -462,8 +581,8 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="mb-12 w-full max-w-3xl">
+          {/* Start cases */}
+          <div className="mb-12 w-full max-w-5xl">
             <p className="mb-4 text-center text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
                 支持：
@@ -474,80 +593,98 @@ export function HomePage() {
                 <span>🔗 链接解析，快速解读网页</span>
               </span>
             </p>
-            <p className="mb-4 text-left text-sm text-muted">试试这些用例，快速开始</p>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-              {QUICK_ACTIONS.map((action, index) => (
+            <p className="mb-4 text-left text-sm text-muted">选一个用例，快速开始</p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+              {EXAMPLE_CASES.map((example) => (
                 <button
-                  key={index}
-                  onClick={() => handleQuickAction(action)}
+                  key={example.key}
+                  onClick={() => handleExample(example)}
                   disabled={isLoading}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
+                  title={example.description}
+                  className="group flex flex-col gap-2 rounded-xl border border-border bg-surface p-1.5 pb-2.5 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
                 >
-                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-background">
-                    <action.icon className="h-5 w-5 text-accent" />
-                  </div>
-                  <span className="text-sm text-primary line-clamp-2">{action.label}</span>
+                  <span className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-background">
+                    <img
+                      src={example.image}
+                      alt=""
+                      className="max-h-14 max-w-[88%] object-contain transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </span>
+                  <span className="px-1 text-sm leading-snug font-medium text-primary">
+                    {example.label}
+                  </span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Recent Projects Section */}
-          <div className="w-full max-w-6xl pb-12">
-            <h2 className="mb-4 text-lg font-medium text-primary">最近项目</h2>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {/* New Project Card */}
+          {/* Three ways to start that are not one of the examples */}
+          <div className="mb-12 w-full max-w-5xl">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {/* The diagrams that were made before */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className={START_TILE_CLASS}>
+                    <History className="h-5 w-5 text-accent" />
+                    <span className="text-sm text-primary">最近的图纸</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" className="w-[300px]">
+                  {recentProjects.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-sm text-muted">
+                      还没有图纸
+                    </p>
+                  ) : (
+                    recentProjects.map((project) => (
+                      <DropdownMenuItem
+                        key={project.id}
+                        onSelect={() => navigate(`/editor/${project.id}`)}
+                        className="flex-col items-start gap-0.5 py-2"
+                      >
+                        <span className="w-full truncate text-sm text-primary">
+                          {project.title.startsWith('Untitled-')
+                            ? '未命名'
+                            : project.title}
+                        </span>
+                        <span className="text-xs text-muted">
+                          {project.engineType.toUpperCase()} ·{' '}
+                          {formatDate(project.updatedAt)}
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* A file from the machine, drawn with the chosen engine */}
               <button
-                onClick={() => setIsCreateDialogOpen(true)}
-                className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface transition-all hover:border-accent hover:shadow-md"
-                style={{ height: 'calc(6rem + 68px)' }}
+                onClick={() => openFileInputRef.current?.click()}
+                className={START_TILE_CLASS}
               >
-                <Plus className="mb-2 h-6 w-6 text-muted" />
-                <span className="text-sm text-muted">新建项目</span>
+                <FileUp className="h-5 w-5 text-accent" />
+                <span className="text-sm text-primary">打开本地文件</span>
+                <span className="text-xs text-muted">{selectedEngineLabel}</span>
               </button>
 
-              {/* Recent Projects */}
-              {recentProjects.map((project) => (
-                <button
-                  key={project.id}
-                  onClick={() => navigate(`/editor/${project.id}`)}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all hover:border-accent hover:shadow-md"
-                >
-                  <div className="flex h-24 items-center justify-center bg-background">
-                    {project.thumbnail ? (
-                      <img
-                        src={project.thumbnail}
-                        alt={project.title}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
-                      <Sparkles className="h-8 w-8 text-muted" />
-                    )}
-                  </div>
-                  <div className="p-3 text-left">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-primary">
-                        {project.title === `Untitled-${project.id}`
-                          ? '未命名'
-                          : project.title}
-                      </p>
-                      <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-                        project.engineType === 'excalidraw'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
-                          : project.engineType === 'drawio'
-                            ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                            : 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300'
-                      }`}>
-                        {project.engineType.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted">
-                      更新于 {formatDate(project.updatedAt)}
-                    </p>
-                  </div>
-                </button>
-              ))}
+              {/* An empty canvas, drawn with the chosen engine */}
+              <button onClick={handleBlankCanvas} className={START_TILE_CLASS}>
+                <Pencil className="h-5 w-5 text-accent" />
+                <span className="text-sm text-primary">从空白画布开始</span>
+                <span className="text-xs text-muted">{selectedEngineLabel}</span>
+              </button>
             </div>
+
+            <input
+              ref={openFileInputRef}
+              type="file"
+              className="hidden"
+              accept=".mmd,.mermaid,.puml,.plantuml,.pu,.excalidraw,.xml,.json,.txt"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) handleOpenLocalFile(file)
+                e.target.value = ''
+              }}
+            />
           </div>
         </div>
       </main>

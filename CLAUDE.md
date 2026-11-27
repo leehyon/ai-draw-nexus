@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-AI Diagram Hub - An AI-powered diagram creation platform supporting Mermaid, Excalidraw, and PlantUML engines. Users describe diagrams in natural language and AI generates them.
+AI Diagram Hub - An AI-powered diagram creation platform supporting Mermaid, Excalidraw, PlantUML and Draw.io engines. Users describe diagrams in natural language and AI generates them.
 
-The Draw.io engine code is still present, but it is temporarily hidden from the
-frontend: it is not listed in `ENGINES` (`src/constants/index.ts`), so users
-cannot select it. Existing Draw.io projects still open and render, because the
-`drawio` case remains in `CanvasArea` and the `EngineType` union. To re-enable
-it, add the entry back to `ENGINES`.
+The Draw.io engine is selectable again. It was hidden on 2026-11-24 because
+the model produced XML that draw.io refused to load, and the validator could
+only say "Invalid XML" — nothing the model could act on. It now names the
+problem and repairs the mechanical mistakes locally
+(`src/lib/drawio/xmlValidation.ts`), and the draw.io engine takes part in the
+auto-fix loop like the other engines.
 
 ## Development Commands
 

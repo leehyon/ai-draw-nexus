@@ -7,14 +7,16 @@ import {
   SYSTEM_PROMPTS,
   buildInitialPrompt,
   buildEditPrompt,
+  buildAttachmentText,
   extractCode,
 } from '@/lib/promptBuilder'
 import { generateThumbnail } from '@/lib/thumbnail'
 import { aiService } from '@/services/aiService'
 import { validateContent } from '@/lib/validators'
 import { runAutoFix } from '@/lib/autoFix'
+import { formatValidationFeedback } from '../../functions/api/_shared/validation.ts'
 import { useToast } from '@/hooks/useToast'
-import type { PayloadMessage, EngineType, Attachment, ContentPart } from '@/types'
+import type { PayloadMessage, EngineType, Attachment, ContentPart, ImageAttachment } from '@/types'
 
 // Enable streaming by default, can be configured
 const USE_STREAMING = true
@@ -28,11 +30,15 @@ const MAX_FIX_ATTEMPTS = 3
  *
  * Mermaid and PlantUML qualify: both report a precise, actionable error —
  * Mermaid from a real parser, PlantUML from a real render — so the model has
- * something to work with. Excalidraw and Draw.io only report "invalid JSON"
- * or "invalid XML", which is not enough for the model to locate the problem,
- * so they fail fast instead of burning three round trips.
+ * something to work with. Draw.io qualifies too, because its validator names
+ * the problem (a duplicate cell id, a nested cell, a syntax error with a
+ * line and a column) and repairs the mechanical mistakes on the spot.
+ *
+ * Excalidraw still reports only "invalid JSON", which is not enough for the
+ * model to locate the problem, so it fails fast instead of burning three
+ * round trips.
  */
-const AUTO_FIX_ENGINES: EngineType[] = ['mermaid', 'plantuml']
+const AUTO_FIX_ENGINES: EngineType[] = ['mermaid', 'plantuml', 'drawio']
 
 /** The name of each engine, as it should appear in a fix request. */
 const ENGINE_LABELS: Record<EngineType, string> = {
@@ -44,8 +50,13 @@ const ENGINE_LABELS: Record<EngineType, string> = {
 
 /**
  * Build multimodal content from text, attachments, and optional current thumbnail
+ *
+ * The text of a document and of a web page is added to the user's message,
+ * marked as what it is. The pictures travel as parts of their own: the model
+ * reads them as pictures, not as text.
+ *
  * @param text - The text content
- * @param attachments - Optional user attachments (images or documents)
+ * @param attachments - Optional user attachments (images, documents, URLs)
  * @param currentThumbnail - Optional current diagram thumbnail for context
  */
 function buildMultimodalContent(
@@ -55,14 +66,25 @@ function buildMultimodalContent(
 ): string | ContentPart[] {
   const hasAttachments = attachments && attachments.length > 0
   const hasThumbnail = currentThumbnail && currentThumbnail.trim() !== ''
+  const images = (attachments ?? []).filter(
+    (attachment): attachment is ImageAttachment => attachment.type === 'image'
+  )
 
-  if (!hasAttachments && !hasThumbnail) {
-    return text
+  // The request, and then the material it is about.
+  const message = text + buildAttachmentText(attachments)
+
+  if (!hasThumbnail && images.length === 0) {
+    return message
   }
 
   const parts: ContentPart[] = []
 
-  // Add current thumbnail first for context (if available)
+  // The text comes first: it is what the model is asked to do.
+  if (message) {
+    parts.push({ type: 'text', text: message })
+  }
+
+  // The picture of the canvas the user is editing, for context.
   if (hasThumbnail) {
     parts.push({
       type: 'image_url',
@@ -70,33 +92,12 @@ function buildMultimodalContent(
     })
   }
 
-  // Add text content
-  if (text) {
-    parts.push({ type: 'text', text })
-  }
-
-  // Add user attachments
-  if (hasAttachments) {
-    for (const attachment of attachments) {
-      if (attachment.type === 'image') {
-        parts.push({
-          type: 'image_url',
-          image_url: { url: attachment.dataUrl },
-        })
-      } else if (attachment.type === 'document') {
-        // For documents, append the extracted text content
-        parts.push({
-          type: 'text',
-          text: `\n\n[Document: ${attachment.fileName}]\n${attachment.content}`,
-        })
-      } else if (attachment.type === 'url') {
-        // For URLs, append the extracted markdown content
-        parts.push({
-          type: 'text',
-          text: `\n\n[URL: ${attachment.title}]\n${attachment.content}`,
-        })
-      }
-    }
+  // The pictures the user attached.
+  for (const image of images) {
+    parts.push({
+      type: 'image_url',
+      image_url: { url: image.dataUrl },
+    })
   }
 
   return parts
@@ -197,6 +198,12 @@ export function useAIGenerate() {
       let validatedCode = finalCode
       let validation = await validateContent(validatedCode, engineType)
 
+      // A validator that repaired the code itself has the better answer:
+      // take its version before asking the model for anything.
+      if (validation.fixed) {
+        validatedCode = validation.fixed
+      }
+
       if (!validation.valid && AUTO_FIX_ENGINES.includes(engineType)) {
         validatedCode = await attemptAutoFix(
           validatedCode,
@@ -207,6 +214,9 @@ export function useAIGenerate() {
         )
         // Re-validate after fix attempts
         validation = await validateContent(validatedCode, engineType)
+        if (validation.fixed) {
+          validatedCode = validation.fixed
+        }
       }
 
       if (!validation.valid) {
@@ -225,6 +235,61 @@ export function useAIGenerate() {
         status: 'complete',
       })
 
+      // The picture of the drawn diagram. For draw.io the editor draws it,
+      // so it comes from the registered getter, with a few tries while the
+      // editor catches up with the new content.
+      const getThumbnailWithRetry = async (
+        maxRetries = 3,
+        delay = 500
+      ): Promise<string> => {
+        for (let i = 0; i < maxRetries; i++) {
+          await new Promise(resolve => setTimeout(resolve, delay))
+          const getter = useEditorStore.getState().thumbnailGetter
+          if (getter) {
+            const result = await getter()
+            if (result) return result
+          }
+        }
+        return ''
+      }
+
+      let thumbnail = ''
+      try {
+        thumbnail =
+          engineType === 'drawio'
+            ? await getThumbnailWithRetry()
+            : await generateThumbnail(finalCode, engineType)
+      } catch (err) {
+        console.error('Failed to generate thumbnail:', err)
+      }
+
+      // The visual check: a model looks at the picture and says what is
+      // wrong with it — a shape on top of another, a line through a box.
+      // The XML validator cannot see those. Only draw.io is checked, and
+      // only when the editor could give us a picture of it.
+      if (engineType === 'drawio' && thumbnail) {
+        const improved = await checkLayoutAndFix(
+          finalCode,
+          thumbnail,
+          systemPrompt,
+          assistantMsgId,
+          engineType,
+        )
+        if (improved) {
+          finalCode = improved
+          setContentFromVersion(finalCode)
+          updateMessage(assistantMsgId, {
+            content: finalCode,
+            status: 'complete',
+          })
+          try {
+            thumbnail = await getThumbnailWithRetry()
+          } catch {
+            // The old picture stays; it is only the preview.
+          }
+        }
+      }
+
       // Save version
       await VersionRepository.create({
         projectId: currentProject.id,
@@ -232,38 +297,10 @@ export function useAIGenerate() {
         changeSummary: isInitial ? '初始生成' : 'AI 修改',
       })
 
-      // Generate and save thumbnail
-      // For drawio, use the registered thumbnailGetter from CanvasArea for accurate rendering
-      try {
-        let thumbnail: string = ''
-        if (engineType === 'drawio') {
-          // For drawio, wait a bit for the editor to be ready after content update
-          // Then retry getting thumbnail with delay
-          const getThumbnailWithRetry = async (maxRetries = 3, delay = 500): Promise<string> => {
-            for (let i = 0; i < maxRetries; i++) {
-              // Wait for editor to process the new content
-              await new Promise(resolve => setTimeout(resolve, delay))
-              // Get fresh thumbnailGetter from store
-              const getter = useEditorStore.getState().thumbnailGetter
-              if (getter) {
-                const result = await getter()
-                if (result) return result
-              }
-            }
-            return ''
-          }
-          thumbnail = await getThumbnailWithRetry()
-        } else {
-          // Use fallback method for other engines
-          thumbnail = await generateThumbnail(finalCode, engineType)
-        }
-        if (thumbnail) {
-          await ProjectRepository.update(currentProject.id, { thumbnail })
-          // Update currentProject in store so thumbnail is visible immediately
-          setProject({ ...currentProject, thumbnail })
-        }
-      } catch (err) {
-        console.error('Failed to generate thumbnail:', err)
+      if (thumbnail) {
+        await ProjectRepository.update(currentProject.id, { thumbnail })
+        // Update currentProject in store so thumbnail is visible immediately
+        setProject({ ...currentProject, thumbnail })
       }
 
       // Update project timestamp
@@ -340,6 +377,9 @@ export function useAIGenerate() {
       // engine reports a precise error.
       let validatedCode = finalCode
       let validation = await validateContent(validatedCode, engineType)
+      if (validation.fixed) {
+        validatedCode = validation.fixed
+      }
       if (!validation.valid && AUTO_FIX_ENGINES.includes(engineType)) {
         validatedCode = await attemptAutoFix(
           validatedCode,
@@ -349,6 +389,9 @@ export function useAIGenerate() {
           engineType
         )
         validation = await validateContent(validatedCode, engineType)
+        if (validation.fixed) {
+          validatedCode = validation.fixed
+        }
       }
 
       if (!validation.valid) {
@@ -628,6 +671,53 @@ export function useAIGenerate() {
         })
       },
     })
+  }
+
+  /**
+   * The visual check: a model looks at the picture of the drawn diagram and
+   * says what is wrong with it. A critical issue goes back to the model to
+   * fix.
+   *
+   * The check is an extra, not a requirement: when it cannot run, the
+   * diagram stays as it is.
+   */
+  const checkLayoutAndFix = async (
+    code: string,
+    imageData: string,
+    systemPrompt: string,
+    assistantMsgId: string,
+    engineType: EngineType
+  ): Promise<string | null> => {
+    try {
+      const check = await aiService.validateDiagram(imageData)
+
+      const critical = check.issues.filter(
+        (issue) => issue.severity === 'critical'
+      )
+      if (check.valid || critical.length === 0) return null
+
+      updateMessage(assistantMsgId, {
+        content: '检查图表布局中...',
+        status: 'streaming',
+      })
+
+      const feedback = formatValidationFeedback(check)
+      const fixed = await attemptAutoFix(
+        code,
+        feedback,
+        systemPrompt,
+        assistantMsgId,
+        engineType
+      )
+
+      const validation = await validateContent(fixed, engineType)
+      if (!validation.valid) return null
+      return validation.fixed ?? fixed
+    } catch (error) {
+      // The check could not run: the diagram is not worse for that.
+      console.warn('Diagram check skipped:', error)
+      return null
+    }
   }
 
   return { generate, retryLast }

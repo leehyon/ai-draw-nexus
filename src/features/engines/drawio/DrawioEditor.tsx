@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/Tooltip'
 import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
 import { Button } from '@/components/ui/Button'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { resolveDrawioBaseUrl, isBundledDrawio as isBundledDrawioBaseUrl } from '@/lib/drawio/baseUrl'
 
 type ExportFormat = 'svg' | 'png'
 
@@ -31,7 +32,13 @@ export interface DrawioEditorRef {
   getThumbnail: () => Promise<string>
 }
 
-const DRAWIO_BASE_URL = import.meta.env.VITE_DRAWIO_BASE_URL || 'https://embed.diagrams.net'
+const DRAWIO_BASE_URL = resolveDrawioBaseUrl(import.meta.env.VITE_DRAWIO_BASE_URL)
+
+/**
+ * Whether the editor comes from the app's own origin (the bundled copy in
+ * public/drawio) or from a draw.io somewhere else.
+ */
+const isBundledDrawio = isBundledDrawioBaseUrl(DRAWIO_BASE_URL)
 
 /**
  * How long to wait for the draw.io iframe to report that it loaded.
@@ -350,16 +357,19 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
                 <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-yellow-600 dark:text-yellow-400" />
                 <p className="mb-1 text-sm font-medium">Draw.io 编辑器加载失败</p>
                 <p className="mb-4 text-xs text-muted">
-                  无法连接到 {DRAWIO_BASE_URL}。这通常是因为 draw.io 的 CDN
-                  在当前网络下不可达（被墙、代理拦截或 CDN 故障）。
+                  {isBundledDrawio
+                    ? '无法加载本地 draw.io 副本（public/drawio）。请运行 node scripts/fetch-drawio.mjs 把它下载下来。'
+                    : `无法连接到 ${DRAWIO_BASE_URL}。这通常是因为 draw.io 的 CDN 在当前网络下不可达（被墙、代理拦截或 CDN 故障）。`}
                 </p>
                 <Button variant="outline" size="sm" onClick={handleRetry}>
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                   重试
                 </Button>
-                <p className="mt-3 text-xs text-muted">
-                  也可以在 .env 中设置 VITE_DRAWIO_BASE_URL 指向自建的 draw.io 实例。
-                </p>
+                {!isBundledDrawio && (
+                  <p className="mt-3 text-xs text-muted">
+                    也可以在 .env 中设置 VITE_DRAWIO_BASE_URL=/drawio/index.html，改用应用自带的副本。
+                  </p>
+                )}
               </div>
             </div>
           )}

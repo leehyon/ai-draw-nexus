@@ -73,8 +73,53 @@ interface ParseUrlResponse {
     excerpt: string
     siteName: string
     url: string
+    charCount?: number
   }
   error?: string
+  /** Why the page could not be read. */
+  code?: string
+}
+
+/**
+ * The reason a page could not be read, in the reader's language.
+ *
+ * The server names the cause with a code and sends its text along; the code
+ * is what the message is built from, so the user is told what to do about it
+ * instead of being shown the server's wording.
+ */
+const URL_ERROR_MESSAGES: Record<string, string> = {
+  invalid_url: 'URL 格式无效',
+  scheme: '只支持 http 或 https 链接',
+  private: '无法读取内网或本机地址的链接。',
+  not_found: '找不到这个网站，请检查网址。',
+  http_error: '网站返回了错误，换一个网址试试。',
+  timeout: '网站没有及时响应，稍后再试。',
+  pdf: '不支持 PDF 链接，请下载 PDF 后上传文件。',
+  too_large: '页面太大了，换一个内容少一些的页面。',
+  too_long: '页面文字太长了，请换一个内容少一些的页面。',
+  no_content: '没有在这个页面上找到可读的正文。',
+}
+
+/**
+ * The message the user is shown when a page could not be read.
+ *
+ * The server's own text is the fallback: a code it does not know about
+ * should still say something.
+ */
+export function urlErrorMessage(code?: string, fallback?: string): string {
+  if (code && URL_ERROR_MESSAGES[code]) return URL_ERROR_MESSAGES[code]
+  return fallback?.trim() || '无法读取这个网页'
+}
+
+/** What the visual check found in the rendered diagram. */
+export interface DiagramValidationResult {
+  valid: boolean
+  issues: Array<{
+    type: 'overlap' | 'edge_routing' | 'text' | 'layout' | 'rendering'
+    severity: 'critical' | 'warning'
+    description: string
+  }>
+  suggestions: string[]
 }
 
 /**
@@ -222,16 +267,54 @@ export const aiService = {
   async parseUrl(url: string): Promise<ParseUrlResponse> {
     const response = await fetch(`${API_BASE_URL}/parse-url`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // The endpoint asks for the same password the chat does.
+      headers: getHeaders(),
       body: JSON.stringify({ url }),
     })
 
-    const data: ParseUrlResponse = await response.json()
+    // The server may answer with something that is not JSON (a gateway
+    // error, a page that is not the app). The reason is read from what came
+    // back, not assumed.
+    const data: ParseUrlResponse = await response.json().catch(() => ({
+      success: false,
+      error: `解析失败（HTTP ${response.status}）`,
+    }))
 
     if (!response.ok || !data.success) {
-      throw new Error(data.error || '解析URL失败')
+      throw new Error(urlErrorMessage(data.code, data.error))
     }
 
     return data
+  },
+
+  /**
+   * Ask the model to look at the rendered diagram.
+   *
+   * The check is a question about the picture, not about the code, so it
+   * goes to its own endpoint. A check that could not run is reported as
+   * such: it never comes back as "the diagram is fine".
+   */
+  async validateDiagram(imageData: string): Promise<DiagramValidationResult> {
+    const body: Record<string, unknown> = { imageData }
+
+    // A custom model configuration goes with it, so the check runs on the
+    // same model the diagram was drawn with.
+    if (!quotaService.hasAccessPassword() && quotaService.hasLLMConfig()) {
+      const llmConfig = quotaService.getLLMConfig()
+      if (llmConfig) body.llmConfig = llmConfig
+    }
+
+    const response = await fetch(`${API_BASE_URL}/validate-diagram`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(body),
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Diagram check failed: ${error}`)
+    }
+
+    return await response.json() as DiagramValidationResult
   },
 }

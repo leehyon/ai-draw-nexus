@@ -4,6 +4,7 @@ import { validateAccessPassword } from './_shared/auth'
 import { callResponses } from './_shared/ai-providers'
 import { streamResponses } from './_shared/stream-responses'
 import { callCopilot, streamCopilot } from './_shared/copilot'
+import { validateImageParts } from './_shared/attachments'
 
 interface PagesContext {
   request: Request
@@ -54,6 +55,16 @@ export const onRequestPost: PagesFunction<Env> = async (context: PagesContext) =
 
     if (!messages || !Array.isArray(messages)) {
       return new Response(JSON.stringify({ error: 'Invalid request: messages required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // The pictures are checked here, so a picture that is not the format it
+    // says it is is refused with a reason the user can act on.
+    const images = validateImageParts(messages)
+    if (!images.valid) {
+      return new Response(JSON.stringify({ error: images.error }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })

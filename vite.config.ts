@@ -31,6 +31,11 @@ export default defineConfig({
       // set the explicit `VITE_DEV_SERVER_HOST` env var when needed.
       host: process.env.VITE_DEV_SERVER_HOST || undefined,
     },
+    // The bundled draw.io is 3100+ files. Watching them would reload the
+    // page on every one of them.
+    watch: {
+      ignored: ['**/public/drawio/**'],
+    },
     proxy: {
       '/api': {
         target: `http://localhost:${API_PORT}`,

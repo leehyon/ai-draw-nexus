@@ -1,11 +1,14 @@
 import express from 'express'
-import fetch from 'node-fetch'
 import bodyParser from 'body-parser'
 import path from 'path'
 import { existsSync } from 'node:fs'
 import { callResponses } from '../../functions/api/_shared/ai-providers.ts'
 import { streamResponses } from '../../functions/api/_shared/stream-responses.ts'
 import { callCopilot, streamCopilot } from '../../functions/api/_shared/copilot.ts'
+import { parseUrlContent } from '../../functions/api/_shared/parse-url.ts'
+import { runDiagramValidation } from '../../functions/api/_shared/validate-diagram.ts'
+import { validateImageParts } from '../../functions/api/_shared/attachments.ts'
+import { blockedUrlReason, fetchPageOnce } from './ssrf.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
 // Load .env into process.env when running the local Express server.
@@ -53,7 +56,27 @@ function validateAccessPassword(request: Request | Express.Request, env: Record<
 }
 
 const app = express()
-app.use(bodyParser.json())
+// The default limit is 100kb, which every image attachment is over: the
+// frontend sends an image as a base64 data URL inside the JSON body, so a
+// 10MB picture arrives as 13MB of text. The limit leaves room for the
+// images the app accepts (10MB each, base64 makes them a third larger)
+// around the conversation they travel with; the client refuses what does
+// not fit before it is sent.
+app.use(bodyParser.json({ limit: '50mb' }))
+
+/**
+ * A body the parser refused comes back as an HTML error page, which the
+ * frontend cannot read. The message says what was wrong instead.
+ */
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
+    return res.status(413).json({ error: '请求体过大' })
+  }
+  if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+    return res.status(400).json({ error: '请求体不是合法的 JSON' })
+  }
+  next(err)
+})
 
 /**
  * Serves the built frontend, so one process can host the whole app.
@@ -151,6 +174,13 @@ app.post('/api/chat', async (req, res) => {
     const sharedEnv = effectiveEnv as unknown as Env
     const messages = (body.messages || []) as Message[]
 
+    // The pictures are checked here, so a picture that is not the format it
+    // says it is is refused with a reason the user can act on.
+    const images = validateImageParts(messages)
+    if (!images.valid) {
+      return res.status(400).json({ error: images.error })
+    }
+
     if (body.stream) {
       const upstream = isCopilot
         ? await streamCopilot(messages, sharedEnv, false)
@@ -171,13 +201,41 @@ app.post('/api/chat', async (req, res) => {
 app.post('/api/parse-url', async (req, res) => {
   setCors(res)
   try {
-    const { url } = req.body
-    if (!url) return res.status(400).json({ error: '请提供有效的 URL' })
+    const env = process.env as unknown as Record<string, string>
+    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    if (!valid) return res.status(401).json({ error: '访问密码错误' })
 
-    const response = await fetch(url, { redirect: 'follow' })
-    if (!response.ok) return res.status(502).json({ error: `无法获取页面内容: ${response.status}` })
-    const html = await response.text()
-    return res.json({ success: true, data: { title: url, content: html, excerpt: '', siteName: new URL(url).hostname, url } })
+    const { url } = req.body
+
+    // The host name is resolved here as well, so a name that points at the
+    // server's own network is caught before the request is made. The
+    // redirects that follow are checked by the shared extractor, and the
+    // socket itself refuses to connect to a private address.
+    const blocked = await blockedUrlReason(url)
+    if (blocked === 'private') {
+      return res.status(403).json({ error: '不允许访问内网地址', code: 'private' })
+    }
+    if (blocked === 'scheme') {
+      return res.status(400).json({ error: '只支持 http 或 https 链接', code: 'scheme' })
+    }
+    if (blocked === 'unresolved') {
+      return res.status(404).json({ error: `找不到这个网站：${url}`, code: 'not_found' })
+    }
+
+    // The same extractor the Cloudflare Pages Function uses, so the two
+    // backends cannot disagree about what a URL resolves to. The page is
+    // fetched by the server's own request, which does not follow redirects
+    // itself: the extractor follows them one hop at a time, and only
+    // connects to public addresses.
+    const result = await parseUrlContent(url, (target, headers) =>
+      fetchPageOnce(target, headers),
+    )
+
+    if (!result.ok) {
+      return res.status(result.status).json({ error: result.error, code: result.code })
+    }
+
+    return res.json({ success: true, data: result.article })
   } catch (err) {
     console.error(err)
     res.status(500).json({ error: err instanceof Error ? err.message : '解析失败' })
@@ -187,6 +245,33 @@ app.post('/api/parse-url', async (req, res) => {
 app.get('/api/health', (_req, res) => {
   setCors(res)
   res.json({ status: 'ok' })
+})
+
+app.post('/api/validate-diagram', async (req, res) => {
+  setCors(res)
+  try {
+    const env = process.env as unknown as Record<string, string>
+    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    if (!valid) return res.status(401).json({ error: '访问密码错误' })
+
+    const body = req.body || {}
+
+    const outcome = await runDiagramValidation(
+      body.imageData ?? '',
+      process.env as unknown as Env,
+      body.llmConfig,
+    )
+
+    if (!outcome.checked) {
+      // A check that did not run is not a check that passed.
+      return res.status(503).json({ error: outcome.error })
+    }
+
+    res.json(outcome.result)
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: err instanceof Error ? err.message : '检查失败' })
+  }
 })
 
 const port = process.env.LOCAL_API_PORT ? Number(process.env.LOCAL_API_PORT) : 8790

@@ -1,14 +1,50 @@
-import type { EngineType } from '@/types'
-import { mermaidSystemPrompt, drawioSystemPrompt, excalidrawSystemPrompt, plantumlSystemPrompt } from './prompts'
+import type { EngineType, Attachment } from '@/types'
+// The extension, so the module can be loaded by the Node test run as well as
+// by the bundler.
+import { mermaidSystemPrompt, drawioSystemPrompt, excalidrawSystemPrompt, plantumlSystemPrompt } from './prompts/index.ts'
+// A relative import with the extension, so the module can be loaded by the
+// Node test run as well as by the bundler.
+import { normalizeDrawioXml } from './drawio/compactCells.ts'
 
 /**
  * System prompts for different engines
  */
 export const SYSTEM_PROMPTS: Record<EngineType, string> = {
   mermaid: mermaidSystemPrompt,
-  excalidraw: excalidrawSystemPrompt,
   drawio: drawioSystemPrompt,
+  excalidraw: excalidrawSystemPrompt,
   plantuml: plantumlSystemPrompt,
+}
+
+/**
+ * The text of the attachments, as it is added to the user's message.
+ *
+ * A document and a web page travel with the message as text, not as a part
+ * of their own: the model reads one message — what the user asked for, and
+ * then the material the request is about.
+ *
+ * The markers name what follows them, so the model can tell a file from a
+ * web page and can say where a picture came from:
+ *
+ * - `[PDF: name]` — the text of a PDF.
+ * - `[File: name]` — the text of any other file.
+ * - `[URL: url]` — the text of a web page, with its title.
+ */
+export function buildAttachmentText(attachments?: Attachment[]): string {
+  if (!attachments || attachments.length === 0) return ''
+
+  let text = ''
+
+  for (const attachment of attachments) {
+    if (attachment.type === 'document') {
+      const marker = attachment.kind === 'pdf' ? 'PDF' : 'File'
+      text += `\n\n[${marker}: ${attachment.fileName}]\n${attachment.content}`
+    } else if (attachment.type === 'url') {
+      text += `\n\n[URL: ${attachment.url}]\nTitle: ${attachment.title}\n\n${attachment.content}`
+    }
+  }
+
+  return text
 }
 
 /**
@@ -79,8 +115,13 @@ ${currentCode}
 /**
  * Extract code from AI response
  * Handles markdown code blocks and plain text
+ *
+ * The draw.io answer is put into the form draw.io reads: the model writes
+ * the short form of a cell and the fixed parts (the parent, the vertex/edge
+ * flag, the geometry element) are filled in here. What the model no longer
+ * has to get right is the part it kept getting wrong.
  */
-export function extractCode(response: string, _engineType: EngineType): string {
+export function extractCode(response: string, engineType: EngineType): string {
   let code = response.trim()
 
   // Remove markdown code blocks if present
@@ -97,6 +138,10 @@ export function extractCode(response: string, _engineType: EngineType): string {
       code = match[1].trim()
       break
     }
+  }
+
+  if (engineType === 'drawio') {
+    code = normalizeDrawioXml(code)
   }
 
   return code

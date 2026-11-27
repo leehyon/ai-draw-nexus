@@ -1,20 +1,93 @@
 /**
  * File upload utilities for image and document handling
  */
+import type { Attachment } from '@/types'
 
 // Maximum file sizes (in bytes)
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10MB
 export const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024 // 5MB
 
+/**
+ * How many files may travel with one message.
+ *
+ * Every document adds its whole text to the prompt, so a message with many
+ * documents is a prompt with many documents. Five is enough for a diagram.
+ */
+export const MAX_ATTACHMENTS = 5
+
+/**
+ * The most text a file may contribute, in characters.
+ *
+ * A file beyond this is refused rather than truncated: half a document is
+ * worse than none, because the model cannot tell what was left out.
+ */
+export const MAX_EXTRACTED_CHARS = 150000
+
 // Supported file types
 export const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 export const SUPPORTED_DOCUMENT_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+  'application/pdf', // .pdf
   'text/plain', // .txt
   'text/markdown', // .md
 ]
-// 文件扩展名映射（用于处理某些浏览器不识别 MIME 类型的情况）
-export const SUPPORTED_DOCUMENT_EXTENSIONS = ['.docx', '.txt', '.md']
+
+/**
+ * The text files that are read as they are.
+ *
+ * A source file, a data file, a log: everything the browser can read as text
+ * is readable here too, so the user does not have to rename it first.
+ */
+export const SUPPORTED_TEXT_EXTENSIONS = [
+  '.txt',
+  '.md',
+  '.markdown',
+  '.json',
+  '.csv',
+  '.xml',
+  '.svg',
+  '.html',
+  '.css',
+  '.js',
+  '.ts',
+  '.jsx',
+  '.tsx',
+  '.py',
+  '.java',
+  '.c',
+  '.cpp',
+  '.h',
+  '.go',
+  '.rs',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.ini',
+  '.log',
+  '.sh',
+  '.bash',
+  '.zsh',
+]
+
+/** The documents that are read with a parser of their own. */
+export const SUPPORTED_DOCUMENT_EXTENSIONS = ['.docx', '.pdf']
+
+export function getFileExtension(fileName: string): string {
+  const lastDot = fileName.lastIndexOf('.')
+  return lastDot >= 0 ? fileName.slice(lastDot).toLowerCase() : ''
+}
+
+/**
+ * The file picker filter for every attachment entry point.
+ *
+ * It lists exactly what the parser can read, so the picker cannot offer a
+ * format that would end up as raw bytes in the prompt.
+ */
+export const SUPPORTED_ATTACHMENT_ACCEPT = [
+  ...SUPPORTED_IMAGE_TYPES,
+  ...SUPPORTED_DOCUMENT_EXTENSIONS,
+  ...SUPPORTED_TEXT_EXTENSIONS,
+].join(',')
 
 export interface FileValidationResult {
   valid: boolean
@@ -43,25 +116,21 @@ export function validateImageFile(file: File): FileValidationResult {
 }
 
 /**
- * 获取文件扩展名
- */
-export function getFileExtension(fileName: string): string {
-  const lastDot = fileName.lastIndexOf('.')
-  return lastDot >= 0 ? fileName.slice(lastDot).toLowerCase() : ''
-}
-
-/**
  * 验证文档文件
  */
 export function validateDocumentFile(file: File): FileValidationResult {
   const extension = getFileExtension(file.name)
-  const isValidType = SUPPORTED_DOCUMENT_TYPES.includes(file.type) ||
-                      SUPPORTED_DOCUMENT_EXTENSIONS.includes(extension)
+  const isValidType =
+    SUPPORTED_DOCUMENT_TYPES.includes(file.type) ||
+    SUPPORTED_DOCUMENT_EXTENSIONS.includes(extension) ||
+    SUPPORTED_TEXT_EXTENSIONS.includes(extension) ||
+    file.type.startsWith('text/') ||
+    file.type === 'application/json'
 
   if (!isValidType) {
     return {
       valid: false,
-      error: `不支持的文档类型。支持的格式：docx、txt、md`,
+      error: `不支持的文档类型。支持的格式：pdf、docx、txt、md，以及 json、csv、py、js、ts 等文本文件`,
     }
   }
 
@@ -69,6 +138,13 @@ export function validateDocumentFile(file: File): FileValidationResult {
     return {
       valid: false,
       error: `文档过大：${(file.size / 1024 / 1024).toFixed(2)}MB。最大支持：5MB`,
+    }
+  }
+
+  if (file.size === 0) {
+    return {
+      valid: false,
+      error: `"${file.name}" 是空文件（0 字节），请重新复制或保存后再添加`,
     }
   }
 
@@ -119,7 +195,23 @@ export async function parseWordDocument(file: File): Promise<string> {
 }
 
 /**
- * 解析文本文件（txt、md）
+ * 解析 PDF 文档
+ *
+ * The pages of a PDF are pictures as much as they are text; what comes out
+ * here is the text layer. A PDF without one (a scan) has nothing to give.
+ */
+export async function parsePdfDocument(file: File): Promise<string> {
+  const { extractText } = await import('unpdf')
+  const arrayBuffer = await file.arrayBuffer()
+  // The raw bytes are passed on, so the PDF is released when it is done.
+  const { text } = await extractText(new Uint8Array(arrayBuffer), {
+    mergePages: true,
+  })
+  return Array.isArray(text) ? text.join('\n\n') : String(text ?? '')
+}
+
+/**
+ * 解析文本文件（txt、md 及其它文本格式）
  */
 export async function parseTextFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -132,6 +224,21 @@ export async function parseTextFile(file: File): Promise<string> {
   })
 }
 
+/** True when the file is read as it is, without a parser of its own. */
+export function isTextFile(file: File): boolean {
+  const extension = getFileExtension(file.name)
+  return (
+    file.type.startsWith('text/') ||
+    file.type === 'application/json' ||
+    SUPPORTED_TEXT_EXTENSIONS.includes(extension)
+  )
+}
+
+/** True when the file is a PDF. */
+export function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || getFileExtension(file.name) === '.pdf'
+}
+
 /**
  * 根据文件类型解析文档内容
  */
@@ -140,7 +247,11 @@ export async function parseDocument(file: File): Promise<string> {
 
   if (extension === '.docx') {
     return parseWordDocument(file)
-  } else if (extension === '.txt' || extension === '.md') {
+  }
+  if (extension === '.pdf') {
+    return parsePdfDocument(file)
+  }
+  if (extension === '.txt' || extension === '.md') {
     return parseTextFile(file)
   }
 
@@ -148,9 +259,80 @@ export async function parseDocument(file: File): Promise<string> {
   if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
     return parseWordDocument(file)
   }
+  if (file.type === 'application/pdf') {
+    return parsePdfDocument(file)
+  }
+  if (file.type.startsWith('text/') || file.type === 'application/json') {
+    return parseTextFile(file)
+  }
 
-  // 默认当作文本文件处理
-  return parseTextFile(file)
+  // 其它格式没有解析器（PDF、旧版 .doc 等）。宁可报错，也不要把二进制
+  // 当成文本塞进 prompt —— 那只会浪费 token 并误导模型。
+  throw new Error(`不支持的文档格式：${extension || file.type}。支持的格式：pdf、docx、txt、md`)
+}
+
+/**
+ * Reads a document and refuses the ones that cannot go into a prompt.
+ *
+ * The reason is named: a file that is too long, a scanned PDF without a text
+ * layer and an unreadable file all need a different answer from the user.
+ */
+export async function extractDocumentText(file: File): Promise<string> {
+  const content = await parseDocument(file)
+
+  if (content.length > MAX_EXTRACTED_CHARS) {
+    throw new Error(
+      `"${file.name}"：内容超过了 ${MAX_EXTRACTED_CHARS / 1000}k 字符的上限（${(content.length / 1000).toFixed(1)}k 字符）`,
+    )
+  }
+
+  // A scanned PDF has pictures of its pages and no text: the reader gives
+  // "" or the line breaks between its pages.
+  if (!content.trim()) {
+    throw new Error(`"${file.name}" 里没有可以读取的文字。如果是扫描件，请改为上传页面截图。`)
+  }
+
+  return content
+}
+
+/**
+ * Which parser read the file. A PDF is marked as such in the prompt, so the
+ * model knows the text came from a document and not from a web page.
+ */
+export function documentKind(file: File): 'pdf' | 'docx' | 'text' {
+  const extension = getFileExtension(file.name)
+  if (extension === '.pdf' || file.type === 'application/pdf') return 'pdf'
+  if (
+    extension === '.docx' ||
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ) {
+    return 'docx'
+  }
+  return 'text'
+}
+
+/**
+ * Turns a file into the attachment that travels with the message.
+ *
+ * A picture travels as a picture; a document travels as its text. A file
+ * that cannot be read is refused here, with the reason, so it never reaches
+ * the prompt as nothing at all.
+ */
+export async function fileToAttachment(file: File): Promise<Attachment> {
+  if (SUPPORTED_IMAGE_TYPES.includes(file.type)) {
+    return {
+      type: 'image',
+      dataUrl: await fileToBase64(file),
+      fileName: file.name,
+    }
+  }
+
+  return {
+    type: 'document',
+    content: await extractDocumentText(file),
+    fileName: file.name,
+    kind: documentKind(file),
+  }
 }
 
 /**
