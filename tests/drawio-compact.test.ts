@@ -48,14 +48,25 @@ test('a compact edge becomes a full draw.io cell', () => {
   assert.match(out, /<mxGeometry relative="1" as="geometry"\/>/)
 })
 
+test('the name the editor does not know is translated', () => {
+  // The bundled draw.io reads "flowAnimation"; "animated" would leave the
+  // line standing still.
+  const out = normalizeDrawioXml(
+    '<mxCell id="3" style="edgeStyle=orthogonalEdgeStyle;animated=1;" source="2" target="4"/>',
+  )
+
+  assert.match(out, /flowAnimation=1/)
+  assert.doesNotMatch(out, /[^w]animated=1/)
+})
+
 test('an animated connector keeps its style', () => {
   // The homepage has a start case that asks for animated connectors; the
   // style key has to survive the expansion.
   const out = expandCompactCells(
-    '<mxCell id="3" style="edgeStyle=orthogonalEdgeStyle;animated=1;" source="2" target="4"/>',
+    '<mxCell id="3" style="edgeStyle=orthogonalEdgeStyle;flowAnimation=1;" source="2" target="4"/>',
   )
 
-  assert.match(out, /animated=1/)
+  assert.match(out, /flowAnimation=1/)
 })
 
 test('a cell written in full is left alone', () => {

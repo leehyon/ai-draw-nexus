@@ -14,7 +14,7 @@ export const drawioSystemPrompt = `你是 Draw.io 图表生成助手。根据用
   <mxCell id="3" style="edgeStyle=orthogonalEdgeStyle;html=1;" source="2" target="4"/>
 - 节点 id 从 2 开始递增，全局唯一；source 和 target 必须引用已定义的节点 id。
 - style 里写 draw.io 的样式键值对，用分号分隔，例如 rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;。常用键：rounded=1（圆角）、ellipse（椭圆）、rhombus（菱形）、swimlane（泳道）、text（纯文字）、fillColor / strokeColor / fontColor（颜色）、fontSize（字号）、dashed=1（虚线）。
-- 连线需要动画时，在连线的 style 里加 animated=1（draw.io 会画出流动的箭头）；用户明确要求"动画""动效""流向"时，给关键连线加上它。
+- 连线需要动画时，在连线的 style 里加 flowAnimation=1（draw.io 会画出流动的箭头；它不认 animated 这个名字）；用户明确要求"动画""动效""流向"时，给关键连线加上它。
 - 样式相同就写一样的 style 字符串。
 
 不需要写的东西（程序会自动补全，写了反而可能出错）：

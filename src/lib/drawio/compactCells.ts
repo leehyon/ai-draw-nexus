@@ -374,7 +374,12 @@ export function addDefaultStyles(xml: string): string {
     const isVertex = attrs.get('vertex') === '1' && !isEdge
     if (!isVertex && !isEdge) return undefined
 
-    const current = style ?? ''
+    // The editor reads "flowAnimation"; "animated" is a name it does not
+    // know, so a line that asks for it would sit still.
+    const current = (style ?? '').replace(
+      /(^|;)\s*animated=1(?=;|$)/,
+      '$1flowAnimation=1',
+    )
     const isEdgeLabel =
       hasToken(current, 'edgeLabel') || attrs.get('connectable') === '0'
 
