@@ -33,6 +33,7 @@ pnpm run pages:deploy
 pnpm run build        # TypeScript check + Vite build
 pnpm run lint         # ESLint
 pnpm run preview      # Preview production build
+pnpm run setup:drawio # Download the draw.io web app into public/drawio
 ```
 
 **Note**: 开发时访问 `http://localhost:8787`。Vite 在 8787 提供前端，并把 `/api` 代理到
@@ -73,6 +74,51 @@ Cloudflare Pages Functions (`functions/api/`):
 - `parse-url.ts` - URL content parsing and markdown conversion
 - `health.ts` - Health check endpoint
 - `_shared/` - Shared utilities (types, CORS, auth, AI providers)
+
+### Link and attachment handling
+
+The homepage and the editor's chat panel both take a link or a file and turn
+it into material for the model. What the user reads when it fails is part of
+the job, so every failure names its reason.
+
+**A link** goes through `functions/api/_shared/parse-url.ts`, which both
+backends call — the Cloudflare Pages Function and the self-hosted Express
+server — so they cannot disagree about what a URL resolves to. The extractor
+follows the redirects itself, one hop at a time, and checks every hop
+before making it: a public page may point at an address of the server's own
+network. The page's bytes are kept as they are, so the charset can be read
+from them; a plain text or markdown file is its own content, because
+Readability cannot read it and would report a page without an article — a
+wrong answer, not a failure. Every failure carries a `code`
+(`not_found`, `timeout`, `too_long`, `pdf`, `private`, …) that the client
+turns into its own text.
+
+**A file** is read in the browser: `unpdf` for PDF, `mammoth` for Word, the
+file itself for text. A file that cannot be read leaves the list and the
+reason is shown; shown as attached, it would go out with the message as
+nothing at all. The text of a document and of a web page travels with the
+user's message, marked as what it is (`[PDF: name]`, `[File: name]`,
+`[URL: url]`); a picture travels as a picture. The server checks the bytes
+of every picture against the format it is sent as
+(`functions/api/_shared/attachments.ts`), so a picture that is not what it
+claims is refused with a reason the user can act on.
+
+**The start cases** of the homepage are in `src/constants/index.ts`
+(`EXAMPLE_CASES`). Their pictures and files are in `public/examples`.
+
+### The draw.io editor
+
+The Draw.io canvas is an embedded draw.io editor. It is loaded from the
+app's own origin: `scripts/fetch-drawio.mjs` downloads the pinned release
+into `public/drawio` (checked against its SHA-256), and
+`VITE_DRAWIO_BASE_URL=/drawio/index.html` points the editor at it. The
+address stays configurable — a path names the bundled copy, an address
+names a draw.io somewhere else — and the failure message says which of the
+two is missing, because the two need different answers.
+
+The copy is not source: it is ignored by the linter, by the file watcher
+and by git. `npm run setup:drawio` downloads it; `predev` and `prebuild`
+run that step, and a copy that is already there is kept.
 
 ### Key Patterns
 
