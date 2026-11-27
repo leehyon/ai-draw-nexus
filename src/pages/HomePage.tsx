@@ -10,11 +10,12 @@ import {
   DropdownMenuItem,
 } from '@/components/ui'
 import { AppSidebar, AppHeader, CreateProjectDialog } from '@/components/layout'
-import { ENGINES, EXAMPLE_CASES, type ExampleCase } from '@/constants'
+import { ENGINES, DEFAULT_ENGINE, EXAMPLE_CASES, type ExampleCase } from '@/constants'
 import { formatDate } from '@/lib/utils'
 import type { EngineType, Project, UrlAttachment, Attachment } from '@/types'
 import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
+import { normalizeDrawioXml } from '@/lib/drawio/compactCells.ts'
 import { useChatStore } from '@/stores/chatStore'
 import { aiService } from '@/services/aiService'
 import { useToast } from '@/hooks/useToast'
@@ -40,7 +41,7 @@ const START_TILE_CLASS =
 export function HomePage() {
   const navigate = useNavigate()
   const [prompt, setPrompt] = useState('')
-  const [selectedEngine, setSelectedEngine] = useState<EngineType>('mermaid')
+  const [selectedEngine, setSelectedEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [isLoading, setIsLoading] = useState(false)
   const [recentProjects, setRecentProjects] = useState<Project[]>([])
   const [showEngineDropdown, setShowEngineDropdown] = useState(false)
@@ -80,15 +81,52 @@ export function HomePage() {
     }
   }
 
+  /**
+   * The case the box holds, if it is one of the cases.
+   *
+   * The prompt has to be the one the case puts in the box, and the file has
+   * to be the file the case attaches: a prompt of the user's own goes to
+   * the model, even when it reads the same.
+   */
+  const findCase = (): ExampleCase | undefined => {
+    const trimmed = prompt.trim()
+    return EXAMPLE_CASES.find((example) => {
+      if (!example.saved) return false
+      if (example.prompt.trim() !== trimmed) return false
+      if (!example.file) return attachments.length === 0
+      return (
+        attachments.length === 1 &&
+        attachments[0].name === example.file.name
+      )
+    })
+  }
+
   const handleQuickStart = async () => {
     if (!prompt.trim()) return
 
     setIsLoading(true)
     try {
+      // A case comes with its drawing, so the drawing is opened as it is:
+      // no model is asked and no request is made.
+      const example = findCase()
+
       const project = await ProjectRepository.create({
-        title: `Untitled-${Date.now()}`,
-        engineType: selectedEngine,
+        title: example ? example.label : `Untitled-${Date.now()}`,
+        engineType: example ? example.engine : selectedEngine,
       })
+
+      if (example?.saved) {
+        await VersionRepository.create({
+          projectId: project.id,
+          content:
+            example.engine === 'drawio'
+              ? normalizeDrawioXml(example.saved)
+              : example.saved,
+          changeSummary: '示例',
+        })
+        navigate(`/editor/${project.id}`)
+        return
+      }
 
       // 转换文件附件为 Attachment 类型
       const convertedAttachments: Attachment[] = []
@@ -576,7 +614,7 @@ export function HomePage() {
           </div>
 
           {/* Start cases */}
-          <div className="mb-12 w-full max-w-5xl">
+          <div className="mb-12 w-full max-w-2xl">
             <p className="mb-4 text-center text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span>📄 上传文档可视化阅读</span>
@@ -586,15 +624,14 @@ export function HomePage() {
                 <span>🔗 链接解析快速解读网页</span>
               </span>
             </p>
-            <p className="mb-4 text-left text-sm text-muted">选一个用例，快速开始</p>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+            <div className="flex gap-3">
               {EXAMPLE_CASES.map((example) => (
                 <button
                   key={example.key}
                   onClick={() => handleExample(example)}
                   disabled={isLoading}
                   title={example.description}
-                  className="group flex flex-col gap-2 rounded-xl border border-border bg-surface p-1.5 pb-2.5 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
+                  className="group flex min-w-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-surface p-1.5 pb-2.5 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
                 >
                   <span className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-background">
                     <img
@@ -603,7 +640,7 @@ export function HomePage() {
                       className="max-h-14 max-w-[88%] object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </span>
-                  <span className="px-1 text-sm leading-snug font-medium text-primary">
+                  <span className="px-1 text-sm leading-snug text-primary">
                     {example.label}
                   </span>
                 </button>

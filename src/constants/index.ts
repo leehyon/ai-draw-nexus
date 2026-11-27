@@ -11,14 +11,31 @@ import {
 } from 'lucide-react'
 import type { EngineType } from '@/types'
 
-export * from './providers'
+export * from './providers.ts'
 
+import {
+  ANIMATED_DIAGRAM,
+  CAT_DIAGRAM,
+  FLOWCHART_DIAGRAM,
+  PAPER_DIAGRAM,
+} from './exampleDiagrams.ts'
+
+/**
+ * The engines, in the order they are listed.
+ *
+ * The order is the name's own: the list is read, so it reads in order.
+ */
 export const ENGINES: { value: EngineType; label: string }[] = [
-  { value: 'mermaid', label: 'Mermaid' },
-  { value: 'excalidraw', label: 'Excalidraw' },
   { value: 'drawio', label: 'Draw.io' },
+  { value: 'excalidraw', label: 'Excalidraw' },
+  { value: 'mermaid', label: 'Mermaid' },
   { value: 'plantuml', label: 'PlantUML' },
 ]
+
+/**
+ * The engine a new diagram is drawn with when nothing says otherwise.
+ */
+export const DEFAULT_ENGINE: EngineType = 'drawio'
 
 export const NAV_ITEMS = [
   { icon: Home, label: '首页', path: '/' },
@@ -49,6 +66,13 @@ export interface ExampleCase {
   engine: EngineType
   /** The file that is attached with the prompt. */
   file?: { path: string; name: string; type: string }
+  /**
+   * The drawing the case comes with.
+   *
+   * It is opened as it is: no model is asked and no request is made. The
+   * picture on the tile and the drawing behind it are the same thing.
+   */
+  saved?: string
 }
 
 export const EXAMPLE_CASES: ExampleCase[] = [
@@ -59,6 +83,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     image: '/examples/paper-cot.svg',
     prompt: '把这篇论文的内容整理成一张图',
     engine: 'mermaid',
+    saved: PAPER_DIAGRAM,
     file: {
       path: '/examples/chain-of-thought.txt',
       name: 'chain-of-thought.txt',
@@ -72,19 +97,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     image: '/examples/transformer.svg',
     prompt: '画一张 Transformer 架构图，用动画连接器表示注意力权重',
     engine: 'drawio',
-  },
-  {
-    key: 'aws',
-    label: 'AWS 架构',
-    description: '按云服务分层复刻这张架构图',
-    image: '/examples/aws-demo.svg',
-    prompt: '复刻这张云架构图，用分区分层表示不同的云服务',
-    engine: 'drawio',
-    file: {
-      path: '/examples/architecture.png',
-      name: 'architecture.png',
-      type: 'image/png',
-    },
+    saved: ANIMATED_DIAGRAM,
   },
   {
     key: 'flowchart',
@@ -93,6 +106,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     image: '/examples/example.png',
     prompt: '复刻这张流程图',
     engine: 'mermaid',
+    saved: FLOWCHART_DIAGRAM,
     file: {
       path: '/examples/example.png',
       name: 'example.png',
@@ -106,5 +120,6 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     image: '/examples/cat.svg',
     prompt: '画一只猫',
     engine: 'excalidraw',
+    saved: CAT_DIAGRAM,
   },
 ]
