@@ -113,7 +113,7 @@ export const PROVIDERS: ProviderMeta[] = [
   },
   {
     id: 'custom',
-    label: '自定义',
+    label: 'OpenAI-Compatible',
     defaultBaseUrl: '',
     defaultModelId: '',
     keyLabel: 'API Key',
@@ -139,8 +139,8 @@ export const PROVIDERS: ProviderMeta[] = [
  * The providers the form offers, in the order they are listed.
  *
  * The order is the name's own: the list is read, so it reads in order. The
- * custom entry has no name in Latin letters and lands last, which is where
- * it belongs anyway.
+ * openai-compatible entry is the last of the names, and it belongs last: it
+ * is the one that is not a vendor.
  */
 export const VISIBLE_PROVIDERS: ProviderMeta[] = PROVIDERS.filter(
   (p) => !p.hidden,
