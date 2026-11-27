@@ -79,7 +79,7 @@ VITE_DRAWIO_BASE_URL=/drawio/index.html
 ```
 
 `pnpm run dev` 和 `pnpm run build` 之前会自动执行这一步，已下载好的版本会
-直接跳过。也可以指向自建的实例：
+直接跳过。也可以指向自建的 draw.io 实例：
 
 ```bash
 docker run -d -p 8080:8080 jgraph/drawio
@@ -89,6 +89,24 @@ docker run -d -p 8080:8080 jgraph/drawio
 注意不要用 `https://app.diagrams.net` 代替：它能访问，但返回的
 Content-Security-Policy 带 `frame-ancestors`，不允许被本地页面内嵌，
 iframe 会被浏览器拦掉。
+
+### Cloudflare Pages 部署
+
+Pages 部署**不携带**这份副本：它是 125MB 的上游发行版，会占掉上传体积的
+大部分。`pnpm run pages:deploy` 会构建出一个不含副本的产物：
+
+```bash
+pnpm run pages:deploy      # 产物 13MB，不含 draw.io 副本
+```
+
+编辑器改从外部地址加载。没有副本时，路径指向的就是空，所以构建会从环境
+变量里取地址，取不到就用官方 CDN：
+
+```bash
+VITE_DRAWIO_BASE_URL=https://your-drawio.example.com pnpm run pages:deploy
+```
+
+网络访问不了 CDN 时，指向自建实例即可。
 
 在 GitHub 发行版资源不可达的网络里下载时，可以给下载加一个代理：
 

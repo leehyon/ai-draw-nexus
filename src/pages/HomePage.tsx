@@ -80,14 +80,6 @@ export function HomePage() {
     }
   }
 
-  /**
-   * The name of the engine that is chosen in the input box. The tiles that
-   * draw something say which engine they will draw with.
-   */
-  const selectedEngineLabel =
-    ENGINES.find((engine) => engine.value === selectedEngine)?.label ??
-    selectedEngine
-
   const handleQuickStart = async () => {
     if (!prompt.trim()) return
 
@@ -212,14 +204,16 @@ export function HomePage() {
   }
 
   /**
-   * A new project with an empty canvas, with the engine that is chosen in
-   * the input box.
+   * A new project with an empty canvas.
+   *
+   * The canvas is empty, so it has to be an engine that can show one:
+   * Mermaid and PlantUML draw code, and there is nothing to draw yet.
    */
   const handleBlankCanvas = async () => {
     try {
       const project = await ProjectRepository.create({
         title: `Untitled-${Date.now()}`,
-        engineType: selectedEngine,
+        engineType: 'excalidraw',
       })
       navigate(`/editor/${project.id}`)
     } catch (error) {
@@ -663,14 +657,12 @@ export function HomePage() {
               >
                 <FileUp className="h-5 w-5 text-accent" />
                 <span className="text-sm text-primary">打开本地文件</span>
-                <span className="text-xs text-muted">{selectedEngineLabel}</span>
               </button>
 
-              {/* An empty canvas, drawn with the chosen engine */}
+              {/* An empty canvas: an engine that can show one */}
               <button onClick={handleBlankCanvas} className={START_TILE_CLASS}>
                 <Pencil className="h-5 w-5 text-accent" />
                 <span className="text-sm text-primary">从空白画布开始</span>
-                <span className="text-xs text-muted">{selectedEngineLabel}</span>
               </button>
             </div>
 

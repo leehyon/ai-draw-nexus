@@ -147,10 +147,12 @@ server {
 3. 选择 GitHub 仓库 `ai-draw-nexus`
 4. 配置构建设置：
    - **Framework preset**：Vite
-   - **Build command**：`pnpm run build`
+   - **Build command**：`pnpm run build:pages`
    - **Build output directory**：`dist`
 5. 添加环境变量（可选）：
    - `VITE_API_BASE_URL`：Worker 部署后的地址
+   - `VITE_DRAWIO_BASE_URL`：draw.io 编辑器的地址。Pages 部署不带自带的
+     draw.io 副本（125MB），编辑器从外部加载；不填则用官方 CDN。
 6. 点击 **Save and Deploy**
 
 ## 部署后端（Cloudflare Workers）

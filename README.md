@@ -95,6 +95,26 @@ Do not substitute `https://app.diagrams.net`: it answers, but its
 Content-Security-Policy carries `frame-ancestors`, so the browser refuses
 the iframe.
 
+### The Cloudflare Pages deployment
+
+The Pages deployment does not carry the copy: it is 125MB of upstream
+release, and it would be the bulk of the upload. `pnpm run pages:deploy`
+builds without it —
+
+```bash
+pnpm run pages:deploy      # a build of 13MB, without the draw.io copy
+```
+
+— and the editor comes from an address instead. Without the copy a path
+would point at nothing, so the build asks the environment for an address
+and falls back to the official CDN:
+
+```bash
+VITE_DRAWIO_BASE_URL=https://your-drawio.example.com pnpm run pages:deploy
+```
+
+On a network that cannot reach the CDN, point it at your own instance.
+
 On a network where GitHub's release assets are unreachable, put a proxy in
 front of the download:
 

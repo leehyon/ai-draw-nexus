@@ -120,6 +120,14 @@ The copy is not source: it is ignored by the linter, by the file watcher
 and by git. `npm run setup:drawio` downloads it; `predev` and `prebuild`
 run that step, and a copy that is already there is kept.
 
+**A Cloudflare Pages deployment does not carry the copy.** It is 125MB of
+upstream release and would be the bulk of the upload, so `pnpm run
+build:pages` (which `pnpm run pages:deploy` uses) leaves it out and the
+editor comes from an address instead: `SKIP_DRAWIO_COPY=1` makes the build
+drop the directory, and the base URL then comes from the environment, with
+the official CDN as the fallback — a path would point at nothing. A
+self-hosted deployment keeps the copy and serves it from its own origin.
+
 ### Key Patterns
 
 **Path Alias**: Use `@/` for imports from `src/` (configured in vite.config.ts and tsconfig)
