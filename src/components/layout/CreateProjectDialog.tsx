@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui'
-import { ENGINES } from '@/constants'
+import { ENGINES, DEFAULT_ENGINE } from '@/constants'
 import { ProjectRepository } from '@/services/projectRepository'
 import type { EngineType } from '@/types'
 
@@ -50,7 +50,7 @@ interface CreateProjectDialogProps {
 export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogProps) {
   const navigate = useNavigate()
   const [title, setTitle] = useState('未命名')
-  const [engine, setEngine] = useState<EngineType>('mermaid')
+  const [engine, setEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [isCreating, setIsCreating] = useState(false)
 
   const handleCreate = async () => {
@@ -75,7 +75,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       setTitle('未命名')
-      setEngine('mermaid')
+      setEngine(DEFAULT_ENGINE)
     }
     onOpenChange(newOpen)
   }

@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui'
-import { ENGINES } from '@/constants'
+import { ENGINES, DEFAULT_ENGINE } from '@/constants'
 import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
 import type { EngineType } from '@/types'
@@ -27,7 +27,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [title, setTitle] = useState('未命名')
-  const [engine, setEngine] = useState<EngineType>('mermaid')
+  const [engine, setEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [importMode, setImportMode] = useState<ImportMode>('file')
   const [textContent, setTextContent] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -85,7 +85,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
 
   const resetForm = () => {
     setTitle('未命名')
-    setEngine('mermaid')
+    setEngine(DEFAULT_ENGINE)
     setImportMode('file')
     setTextContent('')
     setSelectedFile(null)
