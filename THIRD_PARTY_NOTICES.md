@@ -16,7 +16,9 @@ origin and no third party has to be reachable.
 ## The example assets — Apache-2.0
 
 `public/examples` holds the pictures and the example files of the homepage's
-start cases.
+start cases, and `src/constants/exampleDiagrams.ts` holds the drawings those
+cases open. Both come from next-ai-draw-io, which saved a drawing for each
+of its own start cases; the drawings are used as they are.
 
 - Project: next-ai-draw-io — https://github.com/DayuanJiang/next-ai-draw-io
 - License: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0

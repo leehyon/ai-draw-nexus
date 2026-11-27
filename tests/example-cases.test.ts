@@ -8,10 +8,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import {
-  validateExcalidraw,
-  validateDrawio,
-} from '../src/lib/validators/index.ts'
+import { validateDrawio } from '../src/lib/validators/index.ts'
 import { EXAMPLE_CASES } from '../src/constants/index.ts'
 import { normalizeDrawioXml } from '../src/lib/drawio/compactCells.ts'
 
@@ -30,53 +27,16 @@ test('every case comes with a drawing', () => {
   }
 })
 
-/**
- * A flowchart is sound when every line names nodes that are there and the
- * brackets are closed.
- *
- * The mermaid renderer itself needs a browser, so it is not asked here; the
- * shape of the text is checked instead, which is where a mistake in a
- * saved drawing shows up.
- */
-function assertSoundFlowchart(code: string): void {
-  assert.match(code, /^(flowchart|graph)\s+(TD|TB|LR|RL|BT)/)
-
-  const defined = new Set<string>()
-  // A node may be drawn on its own line or at the end of an edge line.
-  for (const match of code.matchAll(/([A-Za-z0-9_]+)\s*(?:\[|\{|\()/g)) {
-    defined.add(match[1])
-  }
-
-  for (const match of code.matchAll(/([A-Za-z0-9_]+)\s*-->\s*([A-Za-z0-9_]+)/g)) {
-    assert.ok(defined.has(match[1]), `${match[1]} is used but not drawn`)
-    assert.ok(defined.has(match[2]), `${match[2]} is used but not drawn`)
-  }
-
-  for (const [open, close] of [
-    ['[', ']'],
-    ['{', '}'],
-    ['(', ')'],
-  ]) {
-    const opened = code.split(open).length - 1
-    const closed = code.split(close).length - 1
-    assert.equal(opened, closed, `the brackets do not match: ${open}${close}`)
-  }
-}
-
-test('the paper case draws a flowchart', () => {
-  assertSoundFlowchart(contentOf('paper'))
-})
-
 test('the flowchart case draws the troubleshooting chart', () => {
   const code = contentOf('flowchart')
-  assertSoundFlowchart(code)
 
-  // The chart it copies: the lamp, the plug, the bulb, the repair.
+  // The chart it copies: the lamp, the plug, the bulb, the repair. The
+  // drawing breaks a label into two lines, so the words are apart.
   for (const text of [
     "Lamp doesn't work",
-    'Lamp plugged in?',
+    'Lamp&lt;br&gt;plugged in?',
     'Plug in lamp',
-    'Bulb burned out?',
+    'Bulb&lt;br&gt;burned out?',
     'Replace bulb',
     'Repair lamp',
   ]) {
@@ -91,27 +51,29 @@ test('the animated case draws a diagram draw.io can read', () => {
 
 test('the animated case has the flowing lines it promises', () => {
   const xml = contentOf('animated')
-  // draw.io reads the style key "animated"; the bundled editor draws the
-  // line as a flow.
-  assert.match(xml, /animated=1/)
-  assert.match(xml, /edgeStyle=orthogonalEdgeStyle/)
+
+  // "flowAnimation" is the style key the editor reads; a line that asks
+  // for it is drawn as a flow.
+  const flowing = xml.match(/flowAnimation=1/g) || []
+  assert.ok(flowing.length > 20, `only ${flowing.length} lines flow`)
+
+  // The weights of the attention are what the case is about.
+  assert.match(xml, /Attention/)
+  assert.match(xml, /Transformer/i)
 })
 
 test('the creative case draws a cat', () => {
-  const result = validateExcalidraw(contentOf('cat'))
+  const result = validateDrawio(contentOf('cat'))
   assert.equal(result.valid, true, result.error)
+  assert.match(contentOf('cat'), /Meow/)
 })
 
-test('the drawing is the engine the case names', () => {
+test('every drawing is a draw.io drawing', () => {
+  // The drawings come from a draw.io project, so every case draws with
+  // draw.io; a case that drew with another engine would have to have its
+  // drawing written again.
   for (const example of EXAMPLE_CASES) {
-    assert.ok(example.saved, `${example.key} has no drawing`)
-
-    if (example.engine === 'mermaid') {
-      assert.match(example.saved, /flowchart|graph /)
-    } else if (example.engine === 'excalidraw') {
-      assert.match(example.saved, /^\[/)
-    } else if (example.engine === 'drawio') {
-      assert.match(example.saved, /<mxCell/)
-    }
+    assert.equal(example.engine, 'drawio', `${example.key} draws elsewhere`)
+    assert.match(example.saved, /<mxCell/)
   }
 })

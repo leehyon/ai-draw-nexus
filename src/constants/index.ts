@@ -82,7 +82,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     description: '上传 .pdf, .txt, .md, .json, .csv, .py, .js, .ts 等文件',
     image: '/examples/paper-cot.svg',
     prompt: '把这篇论文的内容整理成一张图',
-    engine: 'mermaid',
+    engine: 'drawio',
     saved: PAPER_DIAGRAM,
     file: {
       path: '/examples/chain-of-thought.txt',
@@ -105,7 +105,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     description: '上传并复制现有流程图',
     image: '/examples/example.png',
     prompt: '复刻这张流程图',
-    engine: 'mermaid',
+    engine: 'drawio',
     saved: FLOWCHART_DIAGRAM,
     file: {
       path: '/examples/example.png',
@@ -119,7 +119,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     description: '绘制有趣且富有创意的内容',
     image: '/examples/cat.svg',
     prompt: '画一只猫',
-    engine: 'excalidraw',
+    engine: 'drawio',
     saved: CAT_DIAGRAM,
   },
 ]
