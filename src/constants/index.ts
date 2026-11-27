@@ -105,7 +105,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     description: '上传并复制现有流程图',
     image: '/examples/example.png',
     prompt: '复刻这张流程图',
-    engine: 'drawio',
+    engine: 'mermaid',
     saved: FLOWCHART_DIAGRAM,
     file: {
       path: '/examples/example.png',
@@ -119,7 +119,7 @@ export const EXAMPLE_CASES: ExampleCase[] = [
     description: '绘制有趣且富有创意的内容',
     image: '/examples/cat.svg',
     prompt: '画一只猫',
-    engine: 'drawio',
+    engine: 'excalidraw',
     saved: CAT_DIAGRAM,
   },
 ]

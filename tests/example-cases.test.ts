@@ -8,7 +8,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { validateDrawio } from '../src/lib/validators/index.ts'
+import {
+  validateDrawio,
+  validateExcalidraw,
+} from '../src/lib/validators/index.ts'
 import { EXAMPLE_CASES } from '../src/constants/index.ts'
 import { normalizeDrawioXml } from '../src/lib/drawio/compactCells.ts'
 
@@ -30,13 +33,12 @@ test('every case comes with a drawing', () => {
 test('the flowchart case draws the troubleshooting chart', () => {
   const code = contentOf('flowchart')
 
-  // The chart it copies: the lamp, the plug, the bulb, the repair. The
-  // drawing breaks a label into two lines, so the words are apart.
+  // The chart it copies: the lamp, the plug, the bulb, the repair.
   for (const text of [
     "Lamp doesn't work",
-    'Lamp&lt;br&gt;plugged in?',
+    'plugged in?',
     'Plug in lamp',
-    'Bulb&lt;br&gt;burned out?',
+    'burned out?',
     'Replace bulb',
     'Repair lamp',
   ]) {
@@ -63,17 +65,26 @@ test('the animated case has the flowing lines it promises', () => {
 })
 
 test('the creative case draws a cat', () => {
-  const result = validateDrawio(contentOf('cat'))
+  const result = validateExcalidraw(contentOf('cat'))
   assert.equal(result.valid, true, result.error)
   assert.match(contentOf('cat'), /Meow/)
 })
 
-test('every drawing is a draw.io drawing', () => {
-  // The drawings come from a draw.io project, so every case draws with
-  // draw.io; a case that drew with another engine would have to have its
-  // drawing written again.
+test('every drawing is in the engine its case names', () => {
   for (const example of EXAMPLE_CASES) {
-    assert.equal(example.engine, 'drawio', `${example.key} draws elsewhere`)
-    assert.match(example.saved, /<mxCell/)
+    assert.ok(example.saved, `${example.key} has no drawing`)
+
+    if (example.engine === 'drawio') {
+      assert.match(example.saved, /<mxCell/)
+    } else if (example.engine === 'mermaid') {
+      assert.match(example.saved, /^(flowchart|graph)\s/)
+    } else if (example.engine === 'excalidraw') {
+      assert.match(example.saved.trim(), /^\[/)
+    }
   }
+})
+
+test('the paper case draws with draw.io', () => {
+  const result = validateDrawio(contentOf('paper'))
+  assert.equal(result.valid, true, result.error)
 })

@@ -263,63 +263,12 @@ export const ANIMATED_DIAGRAM = `<mxCell id="title" parent="1" style="text;align
 </mxCell>`
 
 /** The troubleshooting flowchart the picture shows. */
-export const FLOWCHART_DIAGRAM = `<mxCell id="2" value="Lamp doesn't work" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcccc;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="140" y="40" width="180" height="60" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="2" target="4">
-    <mxGeometry relative="1" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="4" value="Lamp&lt;br&gt;plugged in?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffff99;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="130" y="150" width="200" height="200" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="5" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;fontSize=16;" edge="1" parent="1" source="4" target="6">
-    <mxGeometry x="-0.2" relative="1" as="geometry">
-      <mxPoint as="offset"/>
-    </mxGeometry>
-  </mxCell>
-
-
-  <mxCell id="6" value="Plug in lamp" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#99ff99;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="420" y="220" width="200" height="60" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="7" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;fontSize=16;" edge="1" parent="1" source="4" target="8">
-    <mxGeometry relative="1" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="8" value="Bulb&lt;br&gt;burned out?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffff99;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="130" y="400" width="200" height="200" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="9" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;fontSize=16;" edge="1" parent="1" source="8" target="10">
-    <mxGeometry x="-0.2" relative="1" as="geometry">
-      <mxPoint as="offset"/>
-    </mxGeometry>
-  </mxCell>
-
-
-  <mxCell id="10" value="Replace bulb" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#99ff99;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="420" y="470" width="200" height="60" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="11" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;fontSize=16;" edge="1" parent="1" source="8" target="12">
-    <mxGeometry relative="1" as="geometry"/>
-  </mxCell>
-
-
-  <mxCell id="12" value="Repair lamp" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#99ff99;strokeColor=#000000;strokeWidth=2;fontSize=18;fontStyle=0;" vertex="1" parent="1">
-    <mxGeometry x="130" y="650" width="200" height="60" as="geometry"/>
-  </mxCell>`
+export const FLOWCHART_DIAGRAM = `flowchart TD
+  A["Lamp doesn't work"] --> B{"Lamp<br/>plugged in?"}
+  B -->|No| C["Plug in lamp"]
+  B -->|Yes| D{"Bulb<br/>burned out?"}
+  D -->|Yes| E["Replace bulb"]
+  D -->|No| F["Repair lamp"]`
 
 /** The method of the chain-of-thought paper. */
 export const PAPER_DIAGRAM = `<mxCell id="title" parent="1" style="text;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;whiteSpace=wrap;html=1;" value="Chain-of-Thought Prompting Elicits Reasoning in Large Language Models&lt;br&gt;&lt;span style=&quot;font-size:12px;font-weight:normal;color:#555555&quot;&gt;Jason Wei et al.&lt;/span&gt;" vertex="1">
@@ -485,186 +434,587 @@ export const PAPER_DIAGRAM = `<mxCell id="title" parent="1" style="text;align=ce
   <mxGeometry relative="1" as="geometry" />
 </mxCell>`
 
-/** A cat, drawn in a few dozen shapes. */
-export const CAT_DIAGRAM = `<mxCell id="shadow" parent="1" style="ellipse;fillColor=#F3E9DC;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="36" width="380" x="240" y="522" as="geometry" />
-</mxCell>
-<mxCell id="tailOut" edge="1" parent="1" style="endArrow=none;curved=1;strokeWidth=26;strokeColor=#C9772E;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <Array as="points">
-      <mxPoint x="610" y="510" />
-      <mxPoint x="640" y="400" />
-    </Array>
-    <mxPoint x="480" y="500" as="sourcePoint" />
-    <mxPoint x="590" y="345" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="tailIn" edge="1" parent="1" style="endArrow=none;curved=1;strokeWidth=20;strokeColor=#FFB570;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <Array as="points">
-      <mxPoint x="610" y="510" />
-      <mxPoint x="640" y="400" />
-    </Array>
-    <mxPoint x="480" y="500" as="sourcePoint" />
-    <mxPoint x="590" y="345" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="tailTip" parent="1" style="ellipse;fillColor=#E8913F;strokeColor=#C9772E;strokeWidth=3;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="26" width="26" x="577" y="332" as="geometry" />
-</mxCell>
-<mxCell id="body" parent="1" style="ellipse;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="240" width="240" x="280" y="300" as="geometry" />
-</mxCell>
-<mxCell id="belly" parent="1" style="ellipse;fillColor=#FFF1DE;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="150" width="120" x="340" y="360" as="geometry" />
-</mxCell>
-<mxCell id="pawL" parent="1" style="ellipse;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="44" width="70" x="322" y="500" as="geometry" />
-</mxCell>
-<mxCell id="pawR" parent="1" style="ellipse;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="44" width="70" x="408" y="500" as="geometry" />
-</mxCell>
-<mxCell id="toe1" edge="1" parent="1" style="endArrow=none;strokeWidth=2;strokeColor=#C9772E;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="347" y="530" as="sourcePoint" />
-    <mxPoint x="347" y="540" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="toe2" edge="1" parent="1" style="endArrow=none;strokeWidth=2;strokeColor=#C9772E;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="367" y="530" as="sourcePoint" />
-    <mxPoint x="367" y="540" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="toe3" edge="1" parent="1" style="endArrow=none;strokeWidth=2;strokeColor=#C9772E;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="433" y="530" as="sourcePoint" />
-    <mxPoint x="433" y="540" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="toe4" edge="1" parent="1" style="endArrow=none;strokeWidth=2;strokeColor=#C9772E;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="453" y="530" as="sourcePoint" />
-    <mxPoint x="453" y="540" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="collar" parent="1" style="rounded=1;arcSize=50;fillColor=#4FB3BF;strokeColor=#2E8C97;strokeWidth=2;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="20" width="156" x="322" y="330" as="geometry" />
-</mxCell>
-<mxCell id="earL" parent="1" style="triangle;direction=north;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;rotation=-18;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="110" width="110" x="262" y="68" as="geometry" />
-</mxCell>
-<mxCell id="earR" parent="1" style="triangle;direction=north;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;rotation=18;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="110" width="110" x="428" y="68" as="geometry" />
-</mxCell>
-<mxCell id="earInL" parent="1" style="triangle;direction=north;fillColor=#FFB3C6;strokeColor=none;rotation=-18;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="66" width="58" x="288" y="94" as="geometry" />
-</mxCell>
-<mxCell id="earInR" parent="1" style="triangle;direction=north;fillColor=#FFB3C6;strokeColor=none;rotation=18;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="66" width="58" x="454" y="94" as="geometry" />
-</mxCell>
-<mxCell id="head" parent="1" style="ellipse;fillColor=#FFB570;strokeColor=#C9772E;strokeWidth=3;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="230" width="300" x="250" y="110" as="geometry" />
-</mxCell>
-<mxCell id="stripeM" parent="1" style="rounded=1;arcSize=50;fillColor=#E8913F;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="34" width="10" x="395" y="114" as="geometry" />
-</mxCell>
-<mxCell id="stripeL" parent="1" style="rounded=1;arcSize=50;fillColor=#E8913F;strokeColor=none;rotation=-12;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="24" width="9" x="368" y="120" as="geometry" />
-</mxCell>
-<mxCell id="stripeR" parent="1" style="rounded=1;arcSize=50;fillColor=#E8913F;strokeColor=none;rotation=12;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="24" width="9" x="423" y="120" as="geometry" />
-</mxCell>
-<mxCell id="eyeL" parent="1" style="ellipse;fillColor=#3D2B1F;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="54" width="46" x="318" y="186" as="geometry" />
-</mxCell>
-<mxCell id="eyeR" parent="1" style="ellipse;fillColor=#3D2B1F;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="54" width="46" x="436" y="186" as="geometry" />
-</mxCell>
-<mxCell id="shineL1" parent="1" style="ellipse;fillColor=#FFFFFF;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="18" width="18" x="334" y="194" as="geometry" />
-</mxCell>
-<mxCell id="shineL2" parent="1" style="ellipse;fillColor=#FFFFFF;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="8" width="8" x="325" y="220" as="geometry" />
-</mxCell>
-<mxCell id="shineR1" parent="1" style="ellipse;fillColor=#FFFFFF;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="18" width="18" x="452" y="194" as="geometry" />
-</mxCell>
-<mxCell id="shineR2" parent="1" style="ellipse;fillColor=#FFFFFF;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="8" width="8" x="443" y="220" as="geometry" />
-</mxCell>
-<mxCell id="blushL" parent="1" style="ellipse;fillColor=#FFB3C6;strokeColor=none;opacity=80;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="22" width="42" x="296" y="246" as="geometry" />
-</mxCell>
-<mxCell id="blushR" parent="1" style="ellipse;fillColor=#FFB3C6;strokeColor=none;opacity=80;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="22" width="42" x="462" y="246" as="geometry" />
-</mxCell>
-<mxCell id="nose" parent="1" style="triangle;direction=south;fillColor=#FF8FAB;strokeColor=#D96A88;strokeWidth=1.5;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="15" width="22" x="389" y="248" as="geometry" />
-</mxCell>
-<mxCell id="mouth" edge="1" parent="1" style="endArrow=none;curved=1;strokeColor=#7A4A2A;strokeWidth=2.5;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <Array as="points">
-      <mxPoint x="390" y="284" />
-      <mxPoint x="400" y="262" />
-      <mxPoint x="410" y="284" />
-    </Array>
-    <mxPoint x="382" y="270" as="sourcePoint" />
-    <mxPoint x="418" y="270" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wL1" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="292" y="256" as="sourcePoint" />
-    <mxPoint x="212" y="244" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wL2" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="292" y="266" as="sourcePoint" />
-    <mxPoint x="206" y="268" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wL3" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="292" y="276" as="sourcePoint" />
-    <mxPoint x="212" y="292" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wR1" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="508" y="256" as="sourcePoint" />
-    <mxPoint x="588" y="244" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wR2" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="508" y="266" as="sourcePoint" />
-    <mxPoint x="594" y="268" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="wR3" edge="1" parent="1" style="endArrow=none;strokeColor=#7A4A2A;strokeWidth=2;html=1;" value="">
-  <mxGeometry relative="1" as="geometry">
-    <mxPoint x="508" y="276" as="sourcePoint" />
-    <mxPoint x="588" y="292" as="targetPoint" />
-  </mxGeometry>
-</mxCell>
-<mxCell id="bell" parent="1" style="ellipse;fillColor=#FFD54F;strokeColor=#C9A227;strokeWidth=2;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="22" width="22" x="389" y="340" as="geometry" />
-</mxCell>
-<mxCell id="bubble" parent="1" style="shape=mxgraph.basic.oval_callout;fillColor=#FFFFFF;strokeColor=#C9772E;strokeWidth=2;fontSize=22;fontStyle=1;fontColor=#C9772E;whiteSpace=wrap;html=1;" value="Meow!" vertex="1">
-  <mxGeometry height="90" width="150" x="560" y="70" as="geometry" />
-</mxCell>
-<mxCell id="heart1" parent="1" style="shape=mxgraph.basic.heart;fillColor=#FF7A9A;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="26" width="28" x="610" y="190" as="geometry" />
-</mxCell>
-<mxCell id="heart2" parent="1" style="shape=mxgraph.basic.heart;fillColor=#FFB3C6;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="20" width="22" x="180" y="130" as="geometry" />
-</mxCell>
-<mxCell id="star1" parent="1" style="shape=mxgraph.basic.4_point_star;fillColor=#FFD54F;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="26" width="26" x="170" y="360" as="geometry" />
-</mxCell>
-<mxCell id="star2" parent="1" style="shape=mxgraph.basic.4_point_star;fillColor=#FFD54F;strokeColor=none;whiteSpace=wrap;html=1;" value="" vertex="1">
-  <mxGeometry height="20" width="20" x="660" y="460" as="geometry" />
-</mxCell>`
+/** A cat, drawn again with the shapes excalidraw has. */
+export const CAT_DIAGRAM = `[
+  {
+    "id": "shadow",
+    "type": "ellipse",
+    "x": 240.0,
+    "y": 522.0,
+    "width": 380.0,
+    "height": 36.0,
+    "angle": 0.0,
+    "backgroundColor": "#F3E9DC",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "tailTip",
+    "type": "ellipse",
+    "x": 577.0,
+    "y": 332.0,
+    "width": 26.0,
+    "height": 26.0,
+    "angle": 0.0,
+    "backgroundColor": "#E8913F",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "body",
+    "type": "ellipse",
+    "x": 280.0,
+    "y": 300.0,
+    "width": 240.0,
+    "height": 240.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "belly",
+    "type": "ellipse",
+    "x": 340.0,
+    "y": 360.0,
+    "width": 120.0,
+    "height": 150.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFF1DE",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "pawL",
+    "type": "ellipse",
+    "x": 322.0,
+    "y": 500.0,
+    "width": 70.0,
+    "height": 44.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "pawR",
+    "type": "ellipse",
+    "x": 408.0,
+    "y": 500.0,
+    "width": 70.0,
+    "height": 44.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "collar",
+    "type": "rectangle",
+    "x": 322.0,
+    "y": 330.0,
+    "width": 156.0,
+    "height": 20.0,
+    "angle": 0.0,
+    "backgroundColor": "#4FB3BF",
+    "strokeColor": "#2E8C97",
+    "fillStyle": "solid",
+    "strokeWidth": 2,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "earL",
+    "type": "diamond",
+    "x": 262.0,
+    "y": 68.0,
+    "width": 110.0,
+    "height": 110.0,
+    "angle": -0.3141592653589793,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "earR",
+    "type": "diamond",
+    "x": 428.0,
+    "y": 68.0,
+    "width": 110.0,
+    "height": 110.0,
+    "angle": 0.3141592653589793,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "earInL",
+    "type": "diamond",
+    "x": 288.0,
+    "y": 94.0,
+    "width": 58.0,
+    "height": 66.0,
+    "angle": -0.3141592653589793,
+    "backgroundColor": "#FFB3C6",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "earInR",
+    "type": "diamond",
+    "x": 454.0,
+    "y": 94.0,
+    "width": 58.0,
+    "height": 66.0,
+    "angle": 0.3141592653589793,
+    "backgroundColor": "#FFB3C6",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "head",
+    "type": "ellipse",
+    "x": 250.0,
+    "y": 110.0,
+    "width": 300.0,
+    "height": 230.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB570",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 3,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "stripeM",
+    "type": "rectangle",
+    "x": 395.0,
+    "y": 114.0,
+    "width": 10.0,
+    "height": 34.0,
+    "angle": 0.0,
+    "backgroundColor": "#E8913F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "stripeL",
+    "type": "rectangle",
+    "x": 368.0,
+    "y": 120.0,
+    "width": 9.0,
+    "height": 24.0,
+    "angle": -0.20943951023931956,
+    "backgroundColor": "#E8913F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "stripeR",
+    "type": "rectangle",
+    "x": 423.0,
+    "y": 120.0,
+    "width": 9.0,
+    "height": 24.0,
+    "angle": 0.20943951023931956,
+    "backgroundColor": "#E8913F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "eyeL",
+    "type": "ellipse",
+    "x": 318.0,
+    "y": 186.0,
+    "width": 46.0,
+    "height": 54.0,
+    "angle": 0.0,
+    "backgroundColor": "#3D2B1F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "eyeR",
+    "type": "ellipse",
+    "x": 436.0,
+    "y": 186.0,
+    "width": 46.0,
+    "height": 54.0,
+    "angle": 0.0,
+    "backgroundColor": "#3D2B1F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "shineL1",
+    "type": "ellipse",
+    "x": 334.0,
+    "y": 194.0,
+    "width": 18.0,
+    "height": 18.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFFFFF",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "shineL2",
+    "type": "ellipse",
+    "x": 325.0,
+    "y": 220.0,
+    "width": 8.0,
+    "height": 8.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFFFFF",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "shineR1",
+    "type": "ellipse",
+    "x": 452.0,
+    "y": 194.0,
+    "width": 18.0,
+    "height": 18.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFFFFF",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "shineR2",
+    "type": "ellipse",
+    "x": 443.0,
+    "y": 220.0,
+    "width": 8.0,
+    "height": 8.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFFFFF",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "blushL",
+    "type": "ellipse",
+    "x": 296.0,
+    "y": 246.0,
+    "width": 42.0,
+    "height": 22.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB3C6",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "blushR",
+    "type": "ellipse",
+    "x": 462.0,
+    "y": 246.0,
+    "width": 42.0,
+    "height": 22.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB3C6",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "nose",
+    "type": "diamond",
+    "x": 389.0,
+    "y": 248.0,
+    "width": 22.0,
+    "height": 15.0,
+    "angle": 0.0,
+    "backgroundColor": "#FF8FAB",
+    "strokeColor": "#D96A88",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "bell",
+    "type": "ellipse",
+    "x": 389.0,
+    "y": 340.0,
+    "width": 22.0,
+    "height": 22.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFD54F",
+    "strokeColor": "#C9A227",
+    "fillStyle": "solid",
+    "strokeWidth": 2,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "bubble",
+    "type": "ellipse",
+    "x": 560.0,
+    "y": 70.0,
+    "width": 150.0,
+    "height": 90.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFFFFF",
+    "strokeColor": "#C9772E",
+    "fillStyle": "solid",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "label": {
+      "text": "Meow!",
+      "fontSize": 16
+    }
+  },
+  {
+    "id": "heart1",
+    "type": "diamond",
+    "x": 610.0,
+    "y": 190.0,
+    "width": 28.0,
+    "height": 26.0,
+    "angle": 0.0,
+    "backgroundColor": "#FF7A9A",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "heart2",
+    "type": "diamond",
+    "x": 180.0,
+    "y": 130.0,
+    "width": 22.0,
+    "height": 20.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFB3C6",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "star1",
+    "type": "diamond",
+    "x": 170.0,
+    "y": 360.0,
+    "width": 26.0,
+    "height": 26.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFD54F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "star2",
+    "type": "diamond",
+    "x": 660.0,
+    "y": 460.0,
+    "width": 20.0,
+    "height": 20.0,
+    "angle": 0.0,
+    "backgroundColor": "#FFD54F",
+    "strokeColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 1,
+    "strokeStyle": "solid"
+  },
+  {
+    "id": "tailOut",
+    "type": "arrow",
+    "x": 480.0,
+    "y": 345.0,
+    "width": 110.0,
+    "height": 155.0,
+    "strokeColor": "#C9772E",
+    "strokeWidth": 26,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "tailIn",
+    "type": "arrow",
+    "x": 480.0,
+    "y": 345.0,
+    "width": 110.0,
+    "height": 155.0,
+    "strokeColor": "#FFB570",
+    "strokeWidth": 20,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "toe1",
+    "type": "arrow",
+    "x": 347.0,
+    "y": 530.0,
+    "width": 0.0,
+    "height": 10.0,
+    "strokeColor": "#C9772E",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "toe2",
+    "type": "arrow",
+    "x": 367.0,
+    "y": 530.0,
+    "width": 0.0,
+    "height": 10.0,
+    "strokeColor": "#C9772E",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "toe3",
+    "type": "arrow",
+    "x": 433.0,
+    "y": 530.0,
+    "width": 0.0,
+    "height": 10.0,
+    "strokeColor": "#C9772E",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "toe4",
+    "type": "arrow",
+    "x": 453.0,
+    "y": 530.0,
+    "width": 0.0,
+    "height": 10.0,
+    "strokeColor": "#C9772E",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "mouth",
+    "type": "arrow",
+    "x": 382.0,
+    "y": 270.0,
+    "width": 36.0,
+    "height": 0.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wL1",
+    "type": "arrow",
+    "x": 212.0,
+    "y": 244.0,
+    "width": 80.0,
+    "height": 12.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wL2",
+    "type": "arrow",
+    "x": 206.0,
+    "y": 266.0,
+    "width": 86.0,
+    "height": 2.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wL3",
+    "type": "arrow",
+    "x": 212.0,
+    "y": 276.0,
+    "width": 80.0,
+    "height": 16.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wR1",
+    "type": "arrow",
+    "x": 508.0,
+    "y": 244.0,
+    "width": 80.0,
+    "height": 12.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wR2",
+    "type": "arrow",
+    "x": 508.0,
+    "y": 266.0,
+    "width": 86.0,
+    "height": 2.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  },
+  {
+    "id": "wR3",
+    "type": "arrow",
+    "x": 508.0,
+    "y": 276.0,
+    "width": 80.0,
+    "height": 16.0,
+    "strokeColor": "#7A4A2A",
+    "strokeWidth": 2,
+    "strokeStyle": "solid",
+    "endArrowhead": "none"
+  }
+]`
 
