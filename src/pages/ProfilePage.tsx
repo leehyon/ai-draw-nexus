@@ -381,7 +381,7 @@ function LLMConfigSection({
 
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={handleTest} disabled={isTesting}>
-            {isTesting ? '测试中...' : '测试连接'}
+            {isTesting ? '测试中...' : '测试'}
           </Button>
           <Button size="sm" onClick={onSave}>
             保存
