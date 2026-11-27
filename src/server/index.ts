@@ -155,10 +155,12 @@ app.post('/api/chat', async (req, res) => {
     const llmConfig = body.llmConfig
 
     const effectiveEnv: Record<string, string> = { ...(process.env as Record<string, string>) }
-    if (llmConfig && llmConfig.apiKey) {
+    // A local model needs no key, so a configuration that has only an
+    // address is still a configuration: it says which model answers.
+    if (llmConfig && (llmConfig.apiKey || llmConfig.baseUrl)) {
       effectiveEnv.AI_PROVIDER = llmConfig.provider || effectiveEnv.AI_PROVIDER
       effectiveEnv.AI_BASE_URL = llmConfig.baseUrl || effectiveEnv.AI_BASE_URL
-      effectiveEnv.AI_API_KEY = llmConfig.apiKey
+      effectiveEnv.AI_API_KEY = llmConfig.apiKey || effectiveEnv.AI_API_KEY
       effectiveEnv.AI_MODEL_ID = llmConfig.modelId || effectiveEnv.AI_MODEL_ID
     }
 

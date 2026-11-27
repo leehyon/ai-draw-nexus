@@ -50,16 +50,16 @@ function ensureQuotaAvailable(): void {
 
 /**
  * 构建请求体（包含 LLM 配置，如果有的话）
+ *
+ * 自定义配置总是随请求带上去：同时设置了访问密码和自定义配置时，自定义
+ * 配置优先——它说的是用哪个模型，访问密码说的是能不能进门。
  */
 function buildRequestBody(messages: PayloadMessage[], stream = false): object {
   const body: Record<string, unknown> = { messages, stream }
 
-  // 如果没有访问密码但有自定义 LLM 配置，则添加到请求体
-  if (!quotaService.hasAccessPassword() && quotaService.hasLLMConfig()) {
-    const llmConfig = quotaService.getLLMConfig()
-    if (llmConfig) {
-      body.llmConfig = llmConfig
-    }
+  const llmConfig = quotaService.getLLMConfig()
+  if (llmConfig) {
+    body.llmConfig = llmConfig
   }
 
   return body
@@ -323,11 +323,10 @@ export const aiService = {
     const body: Record<string, unknown> = { imageData }
 
     // A custom model configuration goes with it, so the check runs on the
-    // same model the diagram was drawn with.
-    if (!quotaService.hasAccessPassword() && quotaService.hasLLMConfig()) {
-      const llmConfig = quotaService.getLLMConfig()
-      if (llmConfig) body.llmConfig = llmConfig
-    }
+    // same model the diagram was drawn with. The custom configuration wins
+    // over the server's own, so it goes along even when there is a password.
+    const llmConfig = quotaService.getLLMConfig()
+    if (llmConfig) body.llmConfig = llmConfig
 
     const response = await fetch(`${API_BASE_URL}/validate-diagram`, {
       method: 'POST',

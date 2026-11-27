@@ -16,13 +16,15 @@ interface PagesContext {
  * 根据 LLM 配置创建有效的环境变量对象
  */
 function createEffectiveEnv(env: Env, llmConfig?: LLMConfig): Env {
-  if (!llmConfig || !llmConfig.apiKey) {
+  // A local model needs no key, so a configuration that has only an address
+  // is still a configuration: it says which model answers.
+  if (!llmConfig || (!llmConfig.apiKey && !llmConfig.baseUrl)) {
     return env
   }
   return {
     AI_PROVIDER: llmConfig.provider || env.AI_PROVIDER,
     AI_BASE_URL: llmConfig.baseUrl || env.AI_BASE_URL,
-    AI_API_KEY: llmConfig.apiKey,
+    AI_API_KEY: llmConfig.apiKey || env.AI_API_KEY,
     AI_MODEL_ID: llmConfig.modelId || env.AI_MODEL_ID,
   }
 }

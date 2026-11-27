@@ -304,9 +304,12 @@ function LLMConfigSection({
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Cpu className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-medium text-primary">自定义 LLM 配置</h3>
+        <span className="text-xs text-muted">
+          配置自己的 LLM API 后，可无限制使用 AI 功能，不消耗每日配额。
+        </span>
       </div>
       <div className="space-y-3">
         {/* Provider 选择 */}
@@ -371,10 +374,8 @@ function LLMConfigSection({
         </div>
 
         <p className="text-xs text-muted">
-          配置自己的 LLM API 后，可无限制使用 AI 功能，不消耗每日配额。
-          <br />
           <span className="text-yellow-600 dark:text-yellow-400">
-            注意：如果同时设置了访问密码，将优先使用访问密码。
+            注意：如果同时设置了访问密码，将优先使用自定义配置
           </span>
         </p>
 

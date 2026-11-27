@@ -27,8 +27,14 @@ export interface TestLLMResult {
   error?: string
 }
 
-/** How long the provider has to answer. */
-const TEST_TIMEOUT_MS = 20000
+/**
+ * How long the provider has to answer.
+ *
+ * A local model may have to be loaded into memory first, which takes a
+ * minute on a machine without a graphics card; a timeout that is too
+ * short would tell the user the connection is broken when it is only slow.
+ */
+const TEST_TIMEOUT_MS = 60000
 
 export async function testLLMConnection(
   request: TestLLMRequest,
