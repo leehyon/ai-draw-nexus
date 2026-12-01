@@ -10,6 +10,7 @@ import { parseUrlContent } from '../../functions/api/_shared/parse-url.ts'
 import { runDiagramValidation } from '../../functions/api/_shared/validate-diagram.ts'
 import { testLLMConnection } from '../../functions/api/_shared/test-llm.ts'
 import { validateImageParts } from '../../functions/api/_shared/attachments.ts'
+import { validateAccessPassword as sharedValidateAccessPassword } from '../../functions/api/_shared/auth.ts'
 import { blockedUrlReason, fetchPageOnce } from './ssrf.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
@@ -33,30 +34,24 @@ const corsHeaders: Record<string, string> = {
   'Access-Control-Expose-Headers': 'X-Quota-Exempt',
 }
 
-// Inline access password validator compatible with worker version
-function validateAccessPassword(request: Request | Express.Request, env: Record<string, string> = {}) {
-  // Express request header access
-  // @ts-ignore
-  const headers = (request as any).headers || (request as any).rawHeaders
-  // try to get header
-  // @ts-ignore
-  const password = (request as any).headers?.['x-access-password'] || (request as any).get?.('X-Access-Password')
-  const configuredPassword = env.ACCESS_PASSWORD
-
-  if (!configuredPassword) {
-    return { valid: true, exempt: false }
+/**
+ * The access password check, on an Express request.
+ *
+ * The check itself lives in functions/api/_shared/auth.ts, so the local
+ * backend and the Cloudflare Function cannot disagree about what the
+ * password buys: the same password means the same thing in both. The
+ * adapter below is all that is Express-specific — the shared check reads
+ * the header with headers.get().
+ */
+function validateAccessPassword(request: express.Request, env: Record<string, string> = {}) {
+  const headers = {
+    get: (name: string) => request.get(name) ?? undefined,
   }
-
-  if (password) {
-    if (password === configuredPassword) {
-      return { valid: true, exempt: true }
-    }
-    return { valid: false, exempt: false }
-  }
-
-  return { valid: true, exempt: false }
+  return sharedValidateAccessPassword(
+    { headers } as unknown as Request,
+    env as unknown as Env,
+  )
 }
-
 const app = express()
 // The default limit is 100kb, which every image attachment is over: the
 // frontend sends an image as a base64 data URL inside the JSON body, so a
@@ -148,11 +143,18 @@ app.post('/api/chat', async (req, res) => {
   setCors(res)
   try {
     const env = process.env as unknown as Record<string, string>
-    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    const { valid, exempt } = validateAccessPassword(req, env)
     if (!valid) return res.status(401).json({ error: '访问密码错误' })
 
     const body = req.body
     const llmConfig = body.llmConfig
+
+    // A custom model configuration frees the quota as well, the same way the
+    // Cloudflare Function treats it. Without this the frontend counts every
+    // request, and a holder of the access password would still be told the
+    // day's quota is gone.
+    const hasCustomLLM = !!(llmConfig && llmConfig.apiKey)
+    const effectiveExempt = exempt || hasCustomLLM
 
     const effectiveEnv: Record<string, string> = { ...(process.env as Record<string, string>) }
     // A local model needs no key, so a configuration that has only an
@@ -188,10 +190,10 @@ app.post('/api/chat', async (req, res) => {
 
     if (body.stream) {
       const upstream = isAnthropic
-        ? await streamAnthropic(messages, sharedEnv, false)
+        ? await streamAnthropic(messages, sharedEnv, effectiveExempt)
         : isCopilot
-          ? await streamCopilot(messages, sharedEnv, false)
-          : await streamResponses(messages, sharedEnv, false)
+          ? await streamCopilot(messages, sharedEnv, effectiveExempt)
+          : await streamResponses(messages, sharedEnv, effectiveExempt)
       return pipeWebResponse(upstream, res)
     }
 
@@ -200,6 +202,9 @@ app.post('/api/chat', async (req, res) => {
       : isCopilot
         ? await callCopilot(messages, sharedEnv)
         : await callResponses(messages, sharedEnv)
+    // The header tells the frontend whether this request was paid for. It
+    // reads it to decide whether the day's quota was spent.
+    res.setHeader('X-Quota-Exempt', effectiveExempt ? 'true' : 'false')
     return res.json({ content })
   } catch (err) {
     console.error(err)
@@ -211,7 +216,7 @@ app.post('/api/parse-url', async (req, res) => {
   setCors(res)
   try {
     const env = process.env as unknown as Record<string, string>
-    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    const { valid } = validateAccessPassword(req, env)
     if (!valid) return res.status(401).json({ error: '访问密码错误' })
 
     const { url } = req.body
@@ -260,7 +265,7 @@ app.post('/api/test-llm', async (req, res) => {
   setCors(res)
   try {
     const env = process.env as unknown as Record<string, string>
-    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    const { valid } = validateAccessPassword(req, env)
     if (!valid) return res.status(401).json({ ok: false, error: '访问密码错误' })
 
     const result = await testLLMConnection(req.body || {})
@@ -280,7 +285,7 @@ app.post('/api/validate-diagram', async (req, res) => {
   setCors(res)
   try {
     const env = process.env as unknown as Record<string, string>
-    const { valid } = validateAccessPassword(req as unknown as Request, env as unknown as Record<string, string>)
+    const { valid } = validateAccessPassword(req, env)
     if (!valid) return res.status(401).json({ error: '访问密码错误' })
 
     const body = req.body || {}
