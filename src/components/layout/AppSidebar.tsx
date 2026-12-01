@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { NAV_ITEMS } from '@/constants'
+import { useTranslation } from '@/i18n'
 
 interface AppSidebarProps {
   onCreateProject?: () => void
@@ -8,6 +9,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ onCreateProject }: AppSidebarProps) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const location = useLocation()
 
   return (
@@ -34,7 +36,7 @@ export function AppSidebar({ onCreateProject }: AppSidebarProps) {
                 ? 'bg-background text-primary'
                 : 'text-muted hover:bg-background hover:text-primary'
             }`}
-            title={item.label}
+            title={t(item.labelKey)}
           >
             <item.icon className="h-5 w-5" />
           </button>

@@ -19,6 +19,7 @@ import { normalizeDrawioXml } from '@/lib/drawio/compactCells.ts'
 import { useChatStore } from '@/stores/chatStore'
 import { aiService } from '@/services/aiService'
 import { useToast } from '@/hooks/useToast'
+import { useTranslation } from '@/i18n'
 import {
   fileToAttachment,
   validateImageFile,
@@ -36,10 +37,11 @@ import {
  * choice made there carries over.
  */
 const START_TILE_CLASS =
-  'flex h-11 w-[152px] items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 transition-all hover:border-accent hover:shadow-md disabled:opacity-50'
+  'flex h-11 min-w-[152px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface px-3 transition-all hover:border-accent hover:shadow-md disabled:opacity-50'
 
 export function HomePage() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [prompt, setPrompt] = useState('')
   const [selectedEngine, setSelectedEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [isLoading, setIsLoading] = useState(false)
@@ -92,7 +94,7 @@ export function HomePage() {
     const trimmed = prompt.trim()
     return EXAMPLE_CASES.find((example) => {
       if (!example.saved) return false
-      if (example.prompt.trim() !== trimmed) return false
+      if (t(example.promptKey).trim() !== trimmed) return false
       if (!example.file) return attachments.length === 0
       return (
         attachments.length === 1 &&
@@ -111,7 +113,7 @@ export function HomePage() {
       const example = findCase()
 
       const project = await ProjectRepository.create({
-        title: example ? example.label : `Untitled-${Date.now()}`,
+        title: example ? t(example.labelKey) : `Untitled-${Date.now()}`,
         engineType: example ? example.engine : selectedEngine,
       })
 
@@ -122,7 +124,7 @@ export function HomePage() {
             example.engine === 'drawio'
               ? normalizeDrawioXml(example.saved)
               : example.saved,
-          changeSummary: '示例',
+          changeSummary: t('version.summary.example'),
         })
         navigate(`/editor/${project.id}`)
         return
@@ -136,7 +138,9 @@ export function HomePage() {
           convertedAttachments.push(await fileToAttachment(file))
         } catch (error) {
           // 一个文件读不了不应该拖垮整次提交：跳过它，其余照常发送。
-          showError(error instanceof Error ? error.message : `无法读取文件 ${file.name}`)
+          showError(
+            error instanceof Error ? error.message : t('file.cannotRead', { name: file.name })
+          )
         }
       }
 
@@ -211,7 +215,7 @@ export function HomePage() {
    */
   const addFile = (file: File) => {
     if (attachments.length >= MAX_ATTACHMENTS) {
-      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件`)
+      showError(t('file.maxAttachments', { count: MAX_ATTACHMENTS }))
       return
     }
     setAttachments(prev => [...prev, file])
@@ -224,7 +228,7 @@ export function HomePage() {
   const handleOpenLocalFile = async (file: File) => {
     try {
       const content = await file.text()
-      const title = file.name.replace(/\.[^/.]+$/, '') || '未命名'
+      const title = file.name.replace(/\.[^/.]+$/, '') || t('common.untitled')
       const project = await ProjectRepository.create({
         title,
         engineType: selectedEngine,
@@ -232,12 +236,12 @@ export function HomePage() {
       await VersionRepository.create({
         projectId: project.id,
         content,
-        changeSummary: '导入',
+        changeSummary: t('version.summary.import'),
       })
       navigate(`/editor/${project.id}`)
     } catch (error) {
       console.error('Failed to open file:', error)
-      showError('无法打开这个文件')
+      showError(t('file.cannotOpen'))
     }
   }
 
@@ -265,7 +269,7 @@ export function HomePage() {
    */
   const handleExample = async (example: ExampleCase) => {
     setSelectedEngine(example.engine)
-    setPrompt(example.prompt)
+    setPrompt(t(example.promptKey))
 
     if (!example.file) {
       setAttachments([])
@@ -275,7 +279,7 @@ export function HomePage() {
     try {
       const response = await fetch(example.file.path)
       if (!response.ok) {
-        throw new Error(`无法加载示例文件：${example.file.name}`)
+        throw new Error(t('file.exampleLoadFailedNamed', { name: example.file.name }))
       }
       const blob = await response.blob()
       const file = new File([blob], example.file.name, {
@@ -286,7 +290,7 @@ export function HomePage() {
       // to another request.
       setAttachments([file])
     } catch (error) {
-      showError(error instanceof Error ? error.message : '无法加载示例文件')
+      showError(error instanceof Error ? error.message : t('file.exampleLoadFailed'))
       console.error(error)
     }
 
@@ -309,7 +313,7 @@ export function HomePage() {
         ? validateImageFile(file)
         : validateDocumentFile(file)
       if (!check.valid) {
-        showError(check.error || `不支持的文件：${file.name}`)
+        showError(check.error || t('file.unsupportedFile', { name: file.name }))
         continue
       }
       accepted.push(file)
@@ -317,7 +321,7 @@ export function HomePage() {
 
     const room = MAX_ATTACHMENTS - attachments.length
     if (accepted.length > room) {
-      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件，多出的文件没有添加`)
+      showError(t('file.maxAttachmentsOverflow', { count: MAX_ATTACHMENTS }))
     }
 
     if (room > 0 && accepted.length > 0) {
@@ -355,11 +359,19 @@ export function HomePage() {
         setShowUrlInput(false)
       }
     } catch (err) {
-      showError(err instanceof Error ? err.message : '链接解析失败')
+      showError(err instanceof Error ? err.message : t('chat.linkFailed'))
       console.error(err)
     } finally {
       setIsParsingUrl(false)
     }
+  }
+
+  /** What each engine is good at, in one line. */
+  const engineDescriptions: Record<EngineType, string> = {
+    mermaid: t('engine.mermaidDesc'),
+    plantuml: t('engine.plantumlDesc'),
+    excalidraw: t('engine.excalidrawDesc'),
+    drawio: t('engine.drawioDesc'),
   }
 
   return (
@@ -397,7 +409,7 @@ export function HomePage() {
                 Sketchforge Next Generation
               </h1>
             </div>
-            <p className="text-muted">下一代草图创作工坊</p>
+            <p className="text-muted">{t('home.slogan')}</p>
           </div>
 
           {/* Chat Input Box */}
@@ -445,7 +457,7 @@ export function HomePage() {
 
               <textarea
                 ref={textareaRef}
-                placeholder="描述你想要绘制的草图/或上传截图……"
+                placeholder={t('home.placeholder')}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -472,12 +484,12 @@ export function HomePage() {
                   <button
                     onClick={handleAttachmentClick}
                     className="group relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-background hover:text-primary"
-                    title="可上传文档一键转化为草图，或上传截图复刻草图"
+                    title={t('home.uploadAttachmentTip')}
                   >
                     <Paperclip className="h-4 w-4" />
-                    <span>上传附件</span>
+                    <span>{t('home.uploadAttachment')}</span>
                     <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-                      可上传文档一键转化为草图，或上传截图复刻草图
+                      {t('home.uploadAttachmentTip')}
                       <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-primary"></div>
                     </div>
                   </button>
@@ -488,12 +500,12 @@ export function HomePage() {
                       onClick={() => setShowUrlInput(!showUrlInput)}
                       disabled={isParsingUrl}
                       className="group relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-background hover:text-primary disabled:opacity-50"
-                      title="添加网页链接，AI 将解析内容"
+                      title={t('home.addLinkTip')}
                     >
                       <Link className="h-4 w-4" />
-                      <span>添加链接</span>
+                      <span>{t('home.addLink')}</span>
                       <div className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-xs text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-                        添加网页链接，AI 将解析内容生成草图
+                        {t('home.addLinkTooltip')}
                         <div className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-primary"></div>
                       </div>
                     </button>
@@ -503,7 +515,7 @@ export function HomePage() {
                       <div className="absolute bottom-full left-0 mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface p-2 shadow-lg">
                         <input
                           type="url"
-                          placeholder="输入网址链接..."
+                          placeholder={t('home.urlPlaceholder')}
                           value={urlInputValue}
                           onChange={(e) => setUrlInputValue(e.target.value)}
                           onKeyDown={(e) => {
@@ -561,12 +573,6 @@ export function HomePage() {
                         onClick={(e) => e.stopPropagation()}
                       >
                         {ENGINES.map((engine) => {
-                          const descriptions: Record<string, string> = {
-                            mermaid: '简洁标准的图形绘制',
-                            plantuml: '基于代码的专业图表',
-                            excalidraw: '优雅干净的手绘风格',
-                            drawio: '通用老派的绘图工具',
-                          }
                           return (
                             <button
                               key={engine.value}
@@ -584,7 +590,7 @@ export function HomePage() {
                                 {engine.label}
                               </div>
                               <div className="text-xs text-muted mt-0.5">
-                                {descriptions[engine.value]}
+                                {engineDescriptions[engine.value]}
                               </div>
                             </button>
                           )
@@ -601,11 +607,11 @@ export function HomePage() {
                   className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm text-surface transition-colors hover:bg-accent-dark disabled:opacity-50"
                 >
                   {isLoading ? (
-                    <span>创建中...</span>
+                    <span>{t('home.creating')}</span>
                   ) : (
                     <>
                       <Send className="h-4 w-4" />
-                      <span>发送</span>
+                      <span>{t('home.send')}</span>
                     </>
                   )}
                 </Button>
@@ -615,13 +621,13 @@ export function HomePage() {
 
           {/* Start cases */}
           <div className="mb-12 w-full max-w-2xl">
-            <p className="mb-4 text-center text-sm text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <span>📄 上传文档可视化阅读</span>
+            <p className="mb-4 overflow-x-auto text-center text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span>{t('home.featureDocument')}</span>
                 <span className="text-border">·</span>
-                <span>🖼️ 上传图片复刻图表</span>
+                <span>{t('home.featureImage')}</span>
                 <span className="text-border">·</span>
-                <span>🔗 链接解析快速解读网页</span>
+                <span>{t('home.featureLink')}</span>
               </span>
             </p>
             <div className="flex gap-3">
@@ -630,7 +636,7 @@ export function HomePage() {
                   key={example.key}
                   onClick={() => handleExample(example)}
                   disabled={isLoading}
-                  title={example.description}
+                  title={t(example.descriptionKey)}
                   className="group flex min-w-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-surface p-1.5 pb-2.5 text-left transition-all hover:border-accent hover:shadow-md disabled:opacity-50"
                 >
                   <span className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-background">
@@ -640,8 +646,8 @@ export function HomePage() {
                       className="max-h-14 max-w-[88%] object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </span>
-                  <span className="px-1 text-sm leading-snug text-primary">
-                    {example.label}
+                  <span className="whitespace-nowrap px-1 text-sm leading-snug text-primary">
+                    {t(example.labelKey)}
                   </span>
                 </button>
               ))}
@@ -656,13 +662,13 @@ export function HomePage() {
                 <DropdownMenuTrigger asChild>
                   <button className={START_TILE_CLASS}>
                     <History className="h-5 w-5 text-accent" />
-                    <span className="text-sm text-primary">最近的图纸</span>
+                    <span className="text-sm text-primary">{t('home.recentDrawings')}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center" className="w-[300px]">
                   {recentProjects.length === 0 ? (
                     <p className="px-3 py-6 text-center text-sm text-muted">
-                      还没有图纸
+                      {t('home.noDrawings')}
                     </p>
                   ) : (
                     recentProjects.map((project) => (
@@ -673,7 +679,7 @@ export function HomePage() {
                       >
                         <span className="w-full truncate text-sm text-primary">
                           {project.title.startsWith('Untitled-')
-                            ? '未命名'
+                            ? t('common.untitled')
                             : project.title}
                         </span>
                         <span className="text-xs text-muted">
@@ -692,13 +698,13 @@ export function HomePage() {
                 className={START_TILE_CLASS}
               >
                 <FileUp className="h-5 w-5 text-accent" />
-                <span className="text-sm text-primary">打开本地文件</span>
+                <span className="text-sm text-primary">{t('home.openLocalFile')}</span>
               </button>
 
               {/* An empty canvas: an engine that can show one */}
               <button onClick={handleBlankCanvas} className={START_TILE_CLASS}>
                 <Pencil className="h-5 w-5 text-accent" />
-                <span className="text-sm text-primary">从空白画布开始</span>
+                <span className="text-sm text-primary">{t('home.blankCanvas')}</span>
               </button>
             </div>
 

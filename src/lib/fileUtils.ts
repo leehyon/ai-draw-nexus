@@ -2,6 +2,7 @@
  * File upload utilities for image and document handling
  */
 import type { Attachment } from '@/types'
+import { t } from '../i18n/locale.ts'
 
 // Maximum file sizes (in bytes)
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10MB
@@ -101,14 +102,14 @@ export function validateImageFile(file: File): FileValidationResult {
   if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
     return {
       valid: false,
-      error: `不支持的图片类型：${file.type}。支持的格式：PNG、JPEG、GIF、WebP`,
+      error: t('file.imageType', { type: file.type }),
     }
   }
 
   if (file.size > MAX_IMAGE_SIZE) {
     return {
       valid: false,
-      error: `图片过大：${(file.size / 1024 / 1024).toFixed(2)}MB。最大支持：10MB`,
+      error: t('file.imageTooLarge', { size: (file.size / 1024 / 1024).toFixed(2) }),
     }
   }
 
@@ -130,21 +131,21 @@ export function validateDocumentFile(file: File): FileValidationResult {
   if (!isValidType) {
     return {
       valid: false,
-      error: `不支持的文档类型。支持的格式：pdf、docx、txt、md，以及 json、csv、py、js、ts 等文本文件`,
+      error: t('file.documentType'),
     }
   }
 
   if (file.size > MAX_DOCUMENT_SIZE) {
     return {
       valid: false,
-      error: `文档过大：${(file.size / 1024 / 1024).toFixed(2)}MB。最大支持：5MB`,
+      error: t('file.documentTooLarge', { size: (file.size / 1024 / 1024).toFixed(2) }),
     }
   }
 
   if (file.size === 0) {
     return {
       valid: false,
-      error: `"${file.name}" 是空文件（0 字节），请重新复制或保存后再添加`,
+      error: t('file.emptyFile', { name: file.name }),
     }
   }
 
@@ -219,7 +220,7 @@ export async function parseTextFile(file: File): Promise<string> {
     reader.onload = () => {
       resolve(reader.result as string)
     }
-    reader.onerror = () => reject(new Error('读取文件失败'))
+    reader.onerror = () => reject(new Error(t('file.readFailed')))
     reader.readAsText(file, 'utf-8')
   })
 }
@@ -268,7 +269,7 @@ export async function parseDocument(file: File): Promise<string> {
 
   // 其它格式没有解析器（PDF、旧版 .doc 等）。宁可报错，也不要把二进制
   // 当成文本塞进 prompt —— 那只会浪费 token 并误导模型。
-  throw new Error(`不支持的文档格式：${extension || file.type}。支持的格式：pdf、docx、txt、md`)
+  throw new Error(t('file.unsupportedFormat', { format: extension || file.type }))
 }
 
 /**
@@ -282,14 +283,18 @@ export async function extractDocumentText(file: File): Promise<string> {
 
   if (content.length > MAX_EXTRACTED_CHARS) {
     throw new Error(
-      `"${file.name}"：内容超过了 ${MAX_EXTRACTED_CHARS / 1000}k 字符的上限（${(content.length / 1000).toFixed(1)}k 字符）`,
+      t('file.tooLong', {
+        name: file.name,
+        limit: MAX_EXTRACTED_CHARS / 1000,
+        size: (content.length / 1000).toFixed(1),
+      }),
     )
   }
 
   // A scanned PDF has pictures of its pages and no text: the reader gives
   // "" or the line breaks between its pages.
   if (!content.trim()) {
-    throw new Error(`"${file.name}" 里没有可以读取的文字。如果是扫描件，请改为上传页面截图。`)
+    throw new Error(t('file.noText', { name: file.name }))
   }
 
   return content

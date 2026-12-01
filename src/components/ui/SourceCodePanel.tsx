@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/Tooltip'
 import { X, Copy, Check, Play, Undo2 } from 'lucide-react'
+import { useTranslation } from '@/i18n'
 
 export type SourceLanguage = 'json' | 'xml' | 'mermaid' | 'text'
 
@@ -46,6 +47,7 @@ export function SourceCodePanel({
   onClose,
   className,
 }: SourceCodePanelProps) {
+  const { t } = useTranslation()
   const [editedCode, setEditedCode] = useState(code)
   const [hasChanges, setHasChanges] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -97,7 +99,7 @@ export function SourceCodePanel({
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium">{title}</span>
           {hasChanges && (
-            <span className="text-xs text-amber-500">• 未保存</span>
+            <span className="text-xs text-amber-500">{t('source.unsaved')}</span>
           )}
         </div>
         <div className="flex items-center gap-1">
@@ -116,7 +118,7 @@ export function SourceCodePanel({
                 )}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{copied ? '已复制' : '复制代码'}</TooltipContent>
+            <TooltipContent>{copied ? t('common.copied') : t('source.copyTip')}</TooltipContent>
           </Tooltip>
           <Button
             variant="ghost"
@@ -158,10 +160,10 @@ export function SourceCodePanel({
               className="gap-1.5"
             >
               <Undo2 className="h-3.5 w-3.5" />
-              <span className="text-xs">重置</span>
+              <span className="text-xs">{t('source.reset')}</span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent>重置为原始代码</TooltipContent>
+          <TooltipContent>{t('source.resetTip')}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -173,10 +175,10 @@ export function SourceCodePanel({
               className="gap-1.5"
             >
               <Play className="h-3.5 w-3.5" />
-              <span className="text-xs">应用</span>
+              <span className="text-xs">{t('source.apply')}</span>
             </Button>
           </TooltipTrigger>
-          <TooltipContent>应用代码更改</TooltipContent>
+          <TooltipContent>{t('source.applyTip')}</TooltipContent>
         </Tooltip>
       </div>
     </div>

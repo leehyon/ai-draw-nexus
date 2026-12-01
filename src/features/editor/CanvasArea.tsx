@@ -4,6 +4,7 @@ import { MermaidRenderer, type MermaidRendererRef } from '@/features/engines/mer
 import { ExcalidrawEditor, type ExcalidrawEditorRef } from '@/features/engines/excalidraw/ExcalidrawEditor'
 import { DrawioEditor, type DrawioEditorRef } from '@/features/engines/drawio/DrawioEditor'
 import { PlantUMLRenderer, type PlantUMLRendererRef } from '@/features/engines/plantuml/PlantUMLRenderer'
+import { useTranslation } from '@/i18n'
 
 export interface CanvasAreaRef {
   exportAsSvg: () => void
@@ -20,6 +21,7 @@ interface CanvasAreaProps {
 }
 
 export const CanvasArea = forwardRef<CanvasAreaRef, CanvasAreaProps>(function CanvasArea({ onReady }, ref) {
+  const { t } = useTranslation()
   const currentContent = useEditorStore((s) => s.currentContent)
   const currentProject = useEditorStore((s) => s.currentProject)
   const engineType = useEditorStore(selectEngineType)
@@ -182,7 +184,7 @@ export const CanvasArea = forwardRef<CanvasAreaRef, CanvasAreaProps>(function Ca
   if (!engineType) {
     return (
       <div className="flex h-full items-center justify-center bg-background text-muted">
-        Loading...
+        {t('canvas.loading')}
       </div>
     )
   }
@@ -237,7 +239,7 @@ export const CanvasArea = forwardRef<CanvasAreaRef, CanvasAreaProps>(function Ca
         <div className="absolute inset-0 flex items-center justify-center bg-background/80">
           <div className="text-center">
             <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-accent border-r-transparent mx-auto" />
-            <p className="text-sm text-muted">Generating diagram...</p>
+            <p className="text-sm text-muted">{t('canvas.generating')}</p>
           </div>
         </div>
       )}

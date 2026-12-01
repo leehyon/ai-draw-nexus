@@ -16,12 +16,14 @@ import {
   SUPPORTED_ATTACHMENT_ACCEPT,
 } from '@/lib/fileUtils'
 import type { Attachment, ImageAttachment, DocumentAttachment, UrlAttachment } from '@/types'
+import { useTranslation } from '@/i18n'
 
 type ChatPanelProps = {
   onCollapse?: () => void
 }
 
 export function ChatPanel({ onCollapse }: ChatPanelProps) {
+  const { t } = useTranslation()
   const [inputValue, setInputValue] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
   /** The files that are being read right now. */
@@ -131,11 +133,11 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
 
     const room = MAX_ATTACHMENTS - attachments.length - pendingFiles.length
     if (room <= 0) {
-      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件`)
+      showError(t('file.maxAttachments', { count: MAX_ATTACHMENTS }))
       return
     }
     if (files.length > room) {
-      showError(`最多只能添加 ${MAX_ATTACHMENTS} 个附件，多出的文件没有添加`)
+      showError(t('file.maxAttachmentsOverflow', { count: MAX_ATTACHMENTS }))
     }
 
     const accepted = files.slice(0, room)
@@ -145,7 +147,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
         ? validateImageFile(file)
         : validateDocumentFile(file)
       if (!check.valid) {
-        showError(check.error || `不支持的文件：${file.name}`)
+        showError(check.error || t('file.unsupportedFile', { name: file.name }))
         continue
       }
 
@@ -155,7 +157,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
         const attachment = await fileToAttachment(file)
         setAttachments((prev) => [...prev, attachment])
       } catch (err) {
-        showError(err instanceof Error ? err.message : `无法读取文件 ${file.name}`)
+        showError(err instanceof Error ? err.message : t('file.cannotRead', { name: file.name }))
         console.error(err)
       } finally {
         setPendingFiles((prev) => prev.filter((pending) => pending !== file))
@@ -198,7 +200,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
         setShowUrlInput(false)
       }
     } catch (err) {
-      showError(err instanceof Error ? err.message : '链接解析失败')
+      showError(err instanceof Error ? err.message : t('chat.linkFailed'))
       console.error(err)
     } finally {
       setIsParsingUrl(false)
@@ -222,9 +224,9 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
         document.execCommand('copy')
         document.body.removeChild(textarea)
       }
-      showSuccess('已复制')
+      showSuccess(t('common.copied'))
     } catch (err) {
-      showError('复制失败')
+      showError(t('common.copyFailed'))
       console.error(err)
     }
   }
@@ -274,15 +276,15 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
   const getStatusDisplay = (status: string) => {
     switch (status) {
       case 'pending':
-        return { text: '等待中...', icon: <Loader2 className="h-4 w-4 animate-spin" /> }
+        return { text: t('chat.statusPending'), icon: <Loader2 className="h-4 w-4 animate-spin" /> }
       case 'streaming':
-        return { text: '绘制中...', icon: <Loader2 className="h-4 w-4 animate-spin" /> }
+        return { text: t('chat.statusStreaming'), icon: <Loader2 className="h-4 w-4 animate-spin" /> }
       case 'complete':
-        return { text: '绘制完成', icon: <CheckCircle2 className="h-4 w-4 text-green-500" /> }
+        return { text: t('chat.statusComplete'), icon: <CheckCircle2 className="h-4 w-4 text-green-500" /> }
       case 'error':
-        return { text: '出错了', icon: <X className="h-4 w-4 text-red-500" /> }
+        return { text: t('chat.statusError'), icon: <X className="h-4 w-4 text-red-500" /> }
       default:
-        return { text: '处理中...', icon: <Loader2 className="h-4 w-4 animate-spin" /> }
+        return { text: t('chat.statusDefault'), icon: <Loader2 className="h-4 w-4 animate-spin" /> }
     }
   }
 
@@ -302,9 +304,9 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-4 py-1">
           <div>
-            <h2 className="font-medium text-primary">AI</h2>
+            <h2 className="text-sm font-medium text-primary">AI</h2>
           <p className="text-xs text-muted">
-            {isCanvasEmpty ? '新建图表' : '基于当前图表修改'}
+            {isCanvasEmpty ? t('chat.newDiagram') : t('chat.editCurrent')}
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -312,7 +314,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                title="收起对话面板"
+                title={t('chat.collapse')}
                 onClick={onCollapse}
                 disabled={isStreaming}
               >
@@ -322,7 +324,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
             <Button
               variant="ghost"
               size="icon"
-              title="新建对话"
+              title={t('chat.newChat')}
               onClick={clearMessages}
               disabled={isStreaming || messages.length === 0}
             >
@@ -337,7 +339,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
           <div className="flex h-full flex-col items-center justify-center text-center text-muted">
             <Bot className="mb-4 h-12 w-12 opacity-50" />
             <p className="text-sm">
-              描述你的需求
+              {t('chat.emptyHint')}
            </p>
          </div>
        ) : (
@@ -374,7 +376,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      title="复制"
+                      title={t('chat.copy')}
                       onClick={() => handleCopyUserMessage(msg.content)}
                       disabled={!msg.content?.trim()}
                       className="h-7 w-7"
@@ -427,7 +429,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                           <Button
                             variant="ghost"
                             size="sm"
-                            title={isCodePanelOpen ? '折叠代码' : '展开代码'}
+                            title={isCodePanelOpen ? t('chat.collapseCode') : t('chat.expandCode')}
                             onClick={() => toggleCodePanel(msg.id)}
                             className="h-7 px-2"
                           >
@@ -458,7 +460,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      title="重新发送"
+                      title={t('chat.resend')}
                       onClick={() => retryLast(msg.id)}
                       disabled={isStreaming || msg.status === 'streaming' || msg.status === 'pending'}
                       className="h-7 w-7"
@@ -514,7 +516,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
                 className="flex items-center gap-1 border border-border bg-background px-2 py-1 text-xs text-muted"
               >
                 <Loading size="sm" />
-                <span className="max-w-24 truncate">读取 {file.name}…</span>
+                <span className="max-w-24 truncate">{t('chat.readingFile', { name: file.name })}</span>
               </div>
             ))}
           </div>
@@ -527,7 +529,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
           {/* Textarea */}
           <textarea
             ref={textareaRef}
-            placeholder="输入你的消息...（支持粘贴图片）"
+            placeholder={t('chat.placeholder')}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -543,7 +545,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
             <div className="absolute left-0 right-0 bottom-full mb-2 flex items-center gap-2 z-10 bg-background p-2 rounded border border-border shadow-md">
               <input
                 type="url"
-                placeholder="输入网址链接..."
+                placeholder={t('chat.urlPlaceholder')}
                 value={urlInputValue}
                 onChange={(e) => setUrlInputValue(e.target.value)}
                 onKeyDown={(e) => {
@@ -588,7 +590,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                title="上传图片"
+                title={t('chat.uploadImage')}
                 onClick={handleImageUpload}
                 disabled={isStreaming || pendingFiles.length > 0}
                 className="h-8 w-8"
@@ -598,7 +600,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                title="上传文档 (pdf, docx, txt, md 等)"
+                title={t('chat.uploadDocument')}
                 onClick={handleDocumentUpload}
                 disabled={isStreaming || pendingFiles.length > 0}
                 className="h-8 w-8"
@@ -608,7 +610,7 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                title="添加网址链接"
+                title={t('chat.addUrl')}
                 onClick={() => setShowUrlInput(!showUrlInput)}
                 disabled={isStreaming || pendingFiles.length > 0 || isParsingUrl}
                 className="h-8 w-8"
@@ -618,13 +620,13 @@ export function ChatPanel({ onCollapse }: ChatPanelProps) {
               {pendingFiles.length > 0 && (
                 <span className="flex items-center text-xs text-muted ml-2">
                   <Loading size="sm" className="mr-1" />
-                  读取文件中...
+                  {t('chat.readingFiles')}
                 </span>
               )}
               {isParsingUrl && (
                 <span className="flex items-center text-xs text-muted ml-2">
                   <Loading size="sm" className="mr-1" />
-                  解析链接中...
+                  {t('chat.parsingUrl')}
                 </span>
               )}
             </div>

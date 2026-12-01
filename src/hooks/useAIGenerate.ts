@@ -4,7 +4,7 @@ import { usePayloadStore } from '@/stores/payloadStore'
 import { VersionRepository } from '@/services/versionRepository'
 import { ProjectRepository } from '@/services/projectRepository'
 import {
-  SYSTEM_PROMPTS,
+  buildSystemPrompt,
   buildInitialPrompt,
   buildEditPrompt,
   buildAttachmentText,
@@ -17,6 +17,7 @@ import { runAutoFix } from '@/lib/autoFix'
 import { formatValidationFeedback } from '../../functions/api/_shared/validation.ts'
 import { useToast } from '@/hooks/useToast'
 import type { PayloadMessage, EngineType, Attachment, ContentPart, ImageAttachment } from '@/types'
+import { useTranslation } from '@/i18n'
 
 // Enable streaming by default, can be configured
 const USE_STREAMING = true
@@ -104,6 +105,8 @@ function buildMultimodalContent(
 }
 
 export function useAIGenerate() {
+  const { t } = useTranslation()
+
   const {
     addMessage,
     updateMessage,
@@ -136,7 +139,7 @@ export function useAIGenerate() {
     if (!currentProject) return
 
     const engineType = currentProject.engineType
-    const systemPrompt = SYSTEM_PROMPTS[engineType]
+    const systemPrompt = buildSystemPrompt(engineType)
 
     // Add user message to UI (with attachments)
     addMessage({
@@ -294,7 +297,7 @@ export function useAIGenerate() {
       await VersionRepository.create({
         projectId: currentProject.id,
         content: finalCode,
-        changeSummary: isInitial ? '初始生成' : 'AI 修改',
+        changeSummary: isInitial ? t('version.summary.initial') : t('version.summary.aiEdit'),
       })
 
       if (thumbnail) {
@@ -306,15 +309,15 @@ export function useAIGenerate() {
       // Update project timestamp
       await ProjectRepository.update(currentProject.id, {})
 
-      success('Diagram generated successfully')
+      success(t('ai.generated'))
 
     } catch (error) {
       console.error('AI generation failed:', error)
       updateMessage(assistantMsgId, {
-        content: `Error: ${error instanceof Error ? error.message : 'Generation failed'}`,
+        content: `Error: ${error instanceof Error ? error.message : t('ai.generationFailed')}`,
         status: 'error',
       })
-      showError(error instanceof Error ? error.message : 'Generation failed')
+      showError(error instanceof Error ? error.message : t('ai.generationFailed'))
     } finally {
       setStreaming(false)
       setLoading(false)
@@ -330,12 +333,12 @@ export function useAIGenerate() {
 
     const payloadMessages = usePayloadStore.getState().messages
     if (!payloadMessages || payloadMessages.length === 0) {
-      showError('没有可重新发送的上下文')
+      showError(t('ai.noContext'))
       return
     }
 
     const engineType = currentProject.engineType
-    const systemPrompt = SYSTEM_PROMPTS[engineType]
+    const systemPrompt = buildSystemPrompt(engineType)
 
     const assistantMsgId =
       assistantMessageId ??
@@ -346,7 +349,7 @@ export function useAIGenerate() {
       })
 
     updateMessage(assistantMsgId, {
-      content: 'Retrying...',
+      content: t('ai.retrying'),
       status: 'streaming',
     })
 
@@ -363,7 +366,7 @@ export function useAIGenerate() {
           payloadMessages,
           (_chunk, accumulated) => {
             updateMessage(assistantMsgId, {
-              content: `Retrying...\n\n${accumulated}`,
+              content: `${t('ai.retrying')}\n\n${accumulated}`,
             })
           }
         )
@@ -410,7 +413,7 @@ export function useAIGenerate() {
       await VersionRepository.create({
         projectId: currentProject.id,
         content: finalCode,
-        changeSummary: 'AI 重试',
+        changeSummary: t('version.summary.aiRetry'),
       })
 
       try {
@@ -441,15 +444,15 @@ export function useAIGenerate() {
       }
 
       await ProjectRepository.update(currentProject.id, {})
-      success('Diagram generated successfully')
+      success(t('ai.generated'))
 
     } catch (error) {
       console.error('AI retry failed:', error)
       updateMessage(assistantMsgId, {
-        content: `Error: ${error instanceof Error ? error.message : 'Retry failed'}`,
+        content: `Error: ${error instanceof Error ? error.message : t('ai.retryFailed')}`,
         status: 'error',
       })
-      showError(error instanceof Error ? error.message : 'Retry failed')
+      showError(error instanceof Error ? error.message : t('ai.retryFailed'))
     } finally {
       setStreaming(false)
       setLoading(false)
@@ -468,7 +471,7 @@ export function useAIGenerate() {
   ): Promise<string> => {
     // Phase 1: Generate elements
     updateMessage(assistantMsgId, {
-      content: 'Phase 1/2: Generating elements...',
+      content: t('ai.phase1'),
       status: 'streaming',
     })
 
@@ -488,7 +491,7 @@ export function useAIGenerate() {
         phase1Messages,
         (_chunk, accumulated) => {
           updateMessage(assistantMsgId, {
-            content: `Phase 1/2: Generating elements...\n\n${accumulated}`,
+            content: `${t('ai.phase1')}\n\n${accumulated}`,
           })
         }
       )
@@ -500,7 +503,7 @@ export function useAIGenerate() {
 
     // Phase 2: Generate links/connections
     updateMessage(assistantMsgId, {
-      content: 'Phase 2/2: Generating connections...',
+      content: t('ai.phase2'),
       status: 'streaming',
     })
 
@@ -528,7 +531,7 @@ export function useAIGenerate() {
         phase2Messages,
         (_chunk, accumulated) => {
           updateMessage(assistantMsgId, {
-            content: `Phase 2/2: Generating connections...\n\n${accumulated}`,
+            content: `${t('ai.phase2')}\n\n${accumulated}`,
           })
         }
       )
@@ -550,7 +553,7 @@ export function useAIGenerate() {
     attachments?: Attachment[]
   ): Promise<string> => {
     updateMessage(assistantMsgId, {
-      content: 'Generating diagram...',
+      content: t('ai.generating'),
       status: 'streaming',
     })
 
@@ -569,7 +572,7 @@ export function useAIGenerate() {
         messages,
         (_chunk, accumulated) => {
           updateMessage(assistantMsgId, {
-            content: `Generating diagram...\n\n${accumulated}`,
+            content: `${t('ai.generating')}\n\n${accumulated}`,
           })
         }
       )
@@ -660,14 +663,14 @@ export function useAIGenerate() {
 
       onAttempt: (attempt, maxAttempts, error) => {
         updateMessage(assistantMsgId, {
-          content: `修复报错 (尝试 ${attempt}/${maxAttempts})...\n错误: ${error}`,
+          content: `${t('ai.fixing', { attempt, max: maxAttempts })}\n${t('ai.fixingError', { error })}`,
           status: 'streaming',
         })
       },
 
       onProgress: (attempt, maxAttempts, accumulated) => {
         updateMessage(assistantMsgId, {
-          content: `修复报错 (尝试 ${attempt}/${maxAttempts})...\n\n${accumulated}`,
+          content: `${t('ai.fixing', { attempt, max: maxAttempts })}\n\n${accumulated}`,
         })
       },
     })
@@ -697,7 +700,7 @@ export function useAIGenerate() {
       if (check.valid || critical.length === 0) return null
 
       updateMessage(assistantMsgId, {
-        content: '检查图表布局中...',
+        content: t('ai.checkingLayout'),
         status: 'streaming',
       })
 

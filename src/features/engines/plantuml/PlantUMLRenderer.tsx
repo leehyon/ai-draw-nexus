@@ -3,6 +3,7 @@ import plantumlEncoder from 'plantuml-encoder'
 import { cn } from '@/lib/utils'
 import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
 import { useEditorStore } from '@/stores/editorStore'
+import { useTranslation } from '@/i18n'
 
 interface PlantUMLRendererProps {
   code: string
@@ -22,6 +23,7 @@ export interface PlantUMLRendererRef {
 const PLANTUML_SVG_SERVER = 'https://www.plantuml.com/plantuml/svg/'
 
 export const PlantUMLRenderer = forwardRef<PlantUMLRendererRef, PlantUMLRendererProps>(function PlantUMLRenderer({ code, className }, ref) {
+  const { t } = useTranslation()
   const [svg, setSvg] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
   const [showCodePanel, setShowCodePanel] = useState(false)
@@ -132,8 +134,8 @@ export const PlantUMLRenderer = forwardRef<PlantUMLRendererRef, PlantUMLRenderer
     return (
       <div className={cn('flex h-full items-center justify-center text-muted', className)}>
         <div className="text-center">
-          <p className="text-sm">No diagram yet</p>
-          <p className="mt-1 text-xs">Use AI to generate one</p>
+          <p className="text-sm">{t('canvas.noDiagram')}</p>
+          <p className="mt-1 text-xs">{t('canvas.useAi')}</p>
         </div>
       </div>
     )
@@ -143,7 +145,7 @@ export const PlantUMLRenderer = forwardRef<PlantUMLRendererRef, PlantUMLRenderer
     return (
       <div className={cn('flex h-full items-center justify-center p-4', className)}>
         <div className="max-w-md border border-red-300 bg-red-50 p-4">
-          <p className="font-medium text-red-800">Render Error</p>
+          <p className="font-medium text-red-800">{t('canvas.renderError')}</p>
           <p className="mt-1 text-sm text-red-600">{error}</p>
         </div>
       </div>
@@ -162,7 +164,7 @@ export const PlantUMLRenderer = forwardRef<PlantUMLRendererRef, PlantUMLRenderer
         <SourceCodePanel
           code={code}
           language="text"
-          title="PlantUML 源码"
+          title={t('plantuml.sourceTitle')}
           onApply={handleApplyCode}
           onClose={() => setShowCodePanel(false)}
         />

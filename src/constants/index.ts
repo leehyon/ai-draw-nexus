@@ -10,6 +10,7 @@ import {
   CassetteTape
 } from 'lucide-react'
 import type { EngineType } from '@/types'
+import type { MessagePath } from '../i18n/types.ts'
 
 export * from './providers.ts'
 
@@ -37,10 +38,10 @@ export const ENGINES: { value: EngineType; label: string }[] = [
  */
 export const DEFAULT_ENGINE: EngineType = 'drawio'
 
-export const NAV_ITEMS = [
-  { icon: Home, label: '首页', path: '/' },
-  { icon: FolderOpen, label: '项目管理', path: '/projects' },
-  { icon: User, label: '用户信息', path: '/profile' },
+export const NAV_ITEMS: { icon: typeof Home; labelKey: MessagePath; path: string }[] = [
+  { icon: Home, labelKey: 'nav.home', path: '/' },
+  { icon: FolderOpen, labelKey: 'nav.projects', path: '/projects' },
+  { icon: User, labelKey: 'nav.profile', path: '/profile' },
 ]
 
 /**
@@ -50,18 +51,21 @@ export const NAV_ITEMS = [
  * put in the box, and — for the cases that need one — a file that is
  * attached with it. The pictures come with the project; see
  * THIRD_PARTY_NOTICES.md.
+ *
+ * The words are keys, not text: a case is read in the language that is
+ * spoken. The drawing behind it is the same in every language.
  */
 export interface ExampleCase {
   /** A short name, used as the key of the tile. */
   key: string
   /** The name of the case. */
-  label: string
+  labelKey: MessagePath
   /** What the case does. Shown as the tooltip of the tile. */
-  description: string
+  descriptionKey: MessagePath
   /** The picture of what it draws. */
   image: string
   /** The prompt that is put in the box. */
-  prompt: string
+  promptKey: MessagePath
   /** The engine it draws with. */
   engine: EngineType
   /** The file that is attached with the prompt. */
@@ -78,10 +82,10 @@ export interface ExampleCase {
 export const EXAMPLE_CASES: ExampleCase[] = [
   {
     key: 'paper',
-    label: '论文转图表',
-    description: '上传 .pdf, .txt, .md, .json, .csv, .py, .js, .ts 等文件',
+    labelKey: 'example.paper.label',
+    descriptionKey: 'example.paper.description',
     image: '/examples/paper-cot.svg',
-    prompt: '把这篇论文的内容整理成一张图',
+    promptKey: 'example.paper.prompt',
     engine: 'drawio',
     saved: PAPER_DIAGRAM,
     file: {
@@ -92,19 +96,19 @@ export const EXAMPLE_CASES: ExampleCase[] = [
   },
   {
     key: 'animated',
-    label: '动画图表',
-    description: '绘制带有动画连接器的 Transformer 架构',
+    labelKey: 'example.animated.label',
+    descriptionKey: 'example.animated.description',
     image: '/examples/transformer.svg',
-    prompt: '画一张 Transformer 架构图，用动画连接器表示注意力权重',
+    promptKey: 'example.animated.prompt',
     engine: 'drawio',
     saved: ANIMATED_DIAGRAM,
   },
   {
     key: 'flowchart',
-    label: '复刻流程图',
-    description: '上传并复制现有流程图',
+    labelKey: 'example.flowchart.label',
+    descriptionKey: 'example.flowchart.description',
     image: '/examples/example.png',
-    prompt: '复刻这张流程图',
+    promptKey: 'example.flowchart.prompt',
     engine: 'mermaid',
     saved: FLOWCHART_DIAGRAM,
     file: {
@@ -115,10 +119,10 @@ export const EXAMPLE_CASES: ExampleCase[] = [
   },
   {
     key: 'cat',
-    label: '创意绘画',
-    description: '绘制有趣且富有创意的内容',
+    labelKey: 'example.cat.label',
+    descriptionKey: 'example.cat.description',
     image: '/examples/cat.svg',
-    prompt: '画一只猫',
+    promptKey: 'example.cat.prompt',
     engine: 'excalidraw',
     saved: CAT_DIAGRAM,
   },

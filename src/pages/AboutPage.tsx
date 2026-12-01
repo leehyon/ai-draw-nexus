@@ -1,7 +1,19 @@
 import { AppSidebar, AppHeader } from '@/components/layout'
 import { Github } from 'lucide-react'
+import { useTranslation } from '@/i18n'
+
+/** The repository the code lives in. */
+const REPO_NAME = 'liujuntao123/ai-draw-nexus'
+const REPO_URL = `https://github.com/${REPO_NAME}`
 
 export function AboutPage() {
+  const { t } = useTranslation()
+
+  // The sentence names the repository, and the repository is a link: the
+  // name is what the sentence is split around.
+  const openSourceSentence = t('about.openSourceBody', { repo: REPO_NAME })
+  const [beforeRepo, afterRepo] = openSourceSentence.split(REPO_NAME)
+
   return (
     <div className="flex min-h-screen bg-background">
       <AppSidebar />
@@ -13,33 +25,32 @@ export function AboutPage() {
             <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
               <h2 className="mb-4 flex items-center gap-2 text-lg font-medium text-primary">
                 <Github className="h-5 w-5" />
-                开源项目
+                {t('about.openSource')}
               </h2>
               <p className="text-sm leading-relaxed text-muted">
-                本项目的代码已全部开源至{' '}
+                {beforeRepo}
                 <a
-                  href="https://github.com/liujuntao123/ai-draw-nexus"
+                  href={REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline hover:text-primary/80"
                 >
-                  liujuntao123/ai-draw-nexus
+                  {REPO_NAME}
                 </a>
-                。
+                {afterRepo}
               </p>
             </section>
 
             {/* 赞助支持 */}
             <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-medium text-primary">赞助支持</h2>
+              <h2 className="mb-4 text-lg font-medium text-primary">{t('about.sponsor')}</h2>
               <p className="mb-4 text-sm leading-relaxed text-muted">
-                如果你认为本项目对你有帮助，欢迎请作者喝奶茶。
-                同时你将获得网站的无限使用额度。
+                {t('about.sponsorBody')}
               </p>
               <div className="flex justify-center">
                 <img
                   src="/donate.png"
-                  alt="请作者喝奶茶"
+                  alt={t('about.sponsorAlt')}
                   className="max-w-xs rounded-lg border border-border"
                 />
               </div>
@@ -47,14 +58,14 @@ export function AboutPage() {
 
             {/* 联系作者 */}
             <section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-medium text-primary">联系作者</h2>
+              <h2 className="mb-4 text-lg font-medium text-primary">{t('about.contact')}</h2>
               <p className="mb-4 text-sm leading-relaxed text-muted">
-                如果你有任何的建议和想法，欢迎联系作者。
+                {t('about.contactBody')}
               </p>
               <div className="flex justify-center">
                 <img
                   src="/contact.png"
-                  alt="联系作者"
+                  alt={t('about.contactAlt')}
                   className="max-w-xs rounded-lg border border-border"
                 />
               </div>

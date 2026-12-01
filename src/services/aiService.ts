@@ -1,5 +1,7 @@
 import type { PayloadMessage, ChatRequest } from '@/types'
 import { quotaService } from './quotaService'
+import { t } from '@/i18n/locale'
+import type { MessagePath } from '@/i18n/types.ts'
 
 // API endpoint - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
@@ -44,7 +46,7 @@ function ensureQuotaAvailable(): void {
     return
   }
   if (!quotaService.hasQuotaRemaining()) {
-    throw new Error('今日配额已用完，请明天再试或设置访问密码/自定义 LLM 配置')
+    throw new Error(t('ai.quotaUsedUp'))
   }
 }
 
@@ -87,17 +89,17 @@ interface ParseUrlResponse {
  * is what the message is built from, so the user is told what to do about it
  * instead of being shown the server's wording.
  */
-const URL_ERROR_MESSAGES: Record<string, string> = {
-  invalid_url: 'URL 格式无效',
-  scheme: '只支持 http 或 https 链接',
-  private: '无法读取内网或本机地址的链接。',
-  not_found: '找不到这个网站，请检查网址。',
-  http_error: '网站返回了错误，换一个网址试试。',
-  timeout: '网站没有及时响应，稍后再试。',
-  pdf: '不支持 PDF 链接，请下载 PDF 后上传文件。',
-  too_large: '页面太大了，换一个内容少一些的页面。',
-  too_long: '页面文字太长了，请换一个内容少一些的页面。',
-  no_content: '没有在这个页面上找到可读的正文。',
+const URL_ERROR_MESSAGE_KEYS: Record<string, MessagePath> = {
+  invalid_url: 'url.invalidUrl',
+  scheme: 'url.scheme',
+  private: 'url.private',
+  not_found: 'url.notFound',
+  http_error: 'url.httpError',
+  timeout: 'url.timeout',
+  pdf: 'url.pdf',
+  too_large: 'url.tooLarge',
+  too_long: 'url.tooLong',
+  no_content: 'url.noContent',
 }
 
 /**
@@ -107,8 +109,8 @@ const URL_ERROR_MESSAGES: Record<string, string> = {
  * should still say something.
  */
 export function urlErrorMessage(code?: string, fallback?: string): string {
-  if (code && URL_ERROR_MESSAGES[code]) return URL_ERROR_MESSAGES[code]
-  return fallback?.trim() || '无法读取这个网页'
+  if (code && URL_ERROR_MESSAGE_KEYS[code]) return t(URL_ERROR_MESSAGE_KEYS[code])
+  return fallback?.trim() || t('url.unreadable')
 }
 
 /** What the visual check found in the rendered diagram. */
@@ -282,7 +284,7 @@ export const aiService = {
 
     return await response.json().catch(() => ({
       ok: false,
-      error: `测试失败（HTTP ${response.status}）`,
+      error: t('ai.testFailed', { status: response.status }),
     }))
   },
 
@@ -302,7 +304,7 @@ export const aiService = {
     // back, not assumed.
     const data: ParseUrlResponse = await response.json().catch(() => ({
       success: false,
-      error: `解析失败（HTTP ${response.status}）`,
+      error: t('ai.parseFailed', { status: response.status }),
     }))
 
     if (!response.ok || !data.success) {

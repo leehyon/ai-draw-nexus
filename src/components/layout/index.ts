@@ -1,4 +1,5 @@
 export { AppSidebar } from './AppSidebar'
 export { AppHeader } from './AppHeader'
+export { LanguageSwitcher } from './LanguageSwitcher'
 export { CreateProjectDialog } from './CreateProjectDialog'
 export { ImportProjectDialog } from './ImportProjectDialog'

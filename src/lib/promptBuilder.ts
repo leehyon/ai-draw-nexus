@@ -2,8 +2,11 @@ import type { EngineType, Attachment } from '@/types'
 // The extension, so the module can be loaded by the Node test run as well as
 // by the bundler.
 import { mermaidSystemPrompt, drawioSystemPrompt, excalidrawSystemPrompt, plantumlSystemPrompt } from './prompts/index.ts'
-// A relative import with the extension, so the module can be loaded by the
-// Node test run as well as by the bundler.
+// A relative import with the extension, so the Node test run can load this
+// module too.
+import { t } from '../i18n/locale.ts'
+// The extension, so the module can be loaded by the Node test run as well as
+// by the bundler.
 import { normalizeDrawioXml } from './drawio/compactCells.ts'
 
 /**
@@ -14,6 +17,17 @@ export const SYSTEM_PROMPTS: Record<EngineType, string> = {
   drawio: drawioSystemPrompt,
   excalidraw: excalidrawSystemPrompt,
   plantuml: plantumlSystemPrompt,
+}
+
+/**
+ * The system prompt of an engine, with the language of the interface.
+ *
+ * The prompt says how a diagram is drawn; the language says which language
+ * it is drawn in. Without the second part the model follows the language of
+ * the prompt text, which is not the language the reader is looking at.
+ */
+export function buildSystemPrompt(engineType: EngineType): string {
+  return `${SYSTEM_PROMPTS[engineType]}\n\n${t('prompt.languageDirective')}`
 }
 
 /**
@@ -62,37 +76,35 @@ export function buildInitialPrompt(
 ): string {
   // Single-phase generation (for mermaid)
   if (!useTwoPhase) {
-    return `用户需求：
+    return `${t('prompt.userRequest')}
 """
 ${userInput}
 """
 
-根据以上需求，生成完整的图表代码。`
+${t('prompt.generateFromRequest')}`
   }
 
   // Two-phase generation (for drawio/excalidraw)
   if (phase === 'elements') {
-    return `用户需求：
+    return `${t('prompt.userRequest')}
 """
 ${userInput}
 """
 
-根据以上需求，识别并列出所有必要的图表节点和组件。
-仅输出包含节点/形状的数据结构，暂不创建任何连接或连线。`
+${t('prompt.listElements')}`
   }
 
-  return `原始需求：
+  return `${t('prompt.originalRequest')}
 """
 ${userInput}
 """
 
-已生成的元素：
+${t('prompt.generatedElements')}
 """
 ${elementsOutput}
 """
 
-根据这些元素，建立它们之间的逻辑连接、箭头和层级关系。
-输出最终完整的图表代码。`
+${t('prompt.buildConnections')}`
 }
 
 /**
@@ -102,14 +114,14 @@ export function buildEditPrompt(
   currentCode: string,
   userInput: string
 ): string {
-  return `当前图表内容：
+  return `${t('prompt.currentContent')}
 """
 ${currentCode}
 """
 
-用户修改请求："""${userInput}"""
+${t('prompt.modifyRequest')}"""${userInput}"""
 
-根据用户修改请求进行修改，同时尽量保持原有结构不变。输出完整的修改后的图表代码。`
+${t('prompt.applyModification')}`
 }
 
 /**

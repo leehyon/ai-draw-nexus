@@ -128,6 +128,42 @@ drop the directory, and the base URL then comes from the environment, with
 the official CDN as the fallback — a path would point at nothing. A
 self-hosted deployment keeps the copy and serves it from its own origin.
 
+### The language of the interface
+
+The interface speaks Chinese and English, and the reader picks which with
+the switch in the header. The text lives in `src/i18n/`:
+
+- `locales/zh-CN.ts` — the Chinese text, and the shape every other
+  language has to have. A language that is missing a message does not
+  compile, because the English tree is typed as the Chinese one.
+- `locales/en.ts` — the English text.
+- `translate.ts` — the pure part: `translate(locale, path, vars)` reads a
+  message in a given language.
+- `locale.ts` — the language that is spoken right now. It is remembered in
+  `localStorage`, follows the browser on a first visit, and keeps
+  `<html lang>` in step with it.
+- `index.ts` — `useTranslation()`, for a component that has to redraw when
+  the language changes.
+
+In a component, read the text with `useTranslation()`:
+
+```tsx
+const { t } = useTranslation()
+return <button>{t('common.save')}</button>
+```
+
+Outside React — a service, a validator, the module that builds the request
+the model answers — read it with `t()` from `@/i18n/locale`. That module
+imports nothing but the message trees, so the Node test run can load it.
+
+**The model answers in the language of the interface.** The system prompt
+of an engine says how a diagram is drawn; `prompt.languageDirective` says
+which language it is drawn in. Without it the model follows the language of
+the prompt text, which is not the language the reader is looking at.
+
+A path in the message tree is typed: `t('common.cancel')` compiles only
+when the key exists, and `t('common.cancelx')` does not.
+
 ### Key Patterns
 
 **Path Alias**: Use `@/` for imports from `src/` (configured in vite.config.ts and tsconfig)
@@ -199,3 +235,7 @@ wrangler pages secret put AI_MODEL_ID
 node --test tests/            # provider tests, no network and no credentials
 pnpm run build                # typecheck (app + functions) + vite build
 ```
+
+The test run includes `tests/i18n.test.ts`, which fails when the two
+languages fall out of step: a message one has and the other does not, or
+a message that is empty.

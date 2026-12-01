@@ -31,6 +31,8 @@ import {
   Network,
 } from 'lucide-react'
 import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
+import { useTranslation } from '@/i18n'
+import type { MessagePath } from '@/i18n/types.ts'
 
 interface MermaidRendererProps {
   code: string
@@ -49,11 +51,11 @@ export interface MermaidRendererRef {
 type LayoutEngine = 'dagre' | 'elk' | 'tidy-tree'
 type Direction = 'TB' | 'BT' | 'LR' | 'RL'
 
-const DIRECTION_LABELS: Record<Direction, string> = {
-  TB: '从上到下',
-  BT: '从下到上',
-  LR: '从左到右',
-  RL: '从右到左',
+const DIRECTION_LABEL_KEYS: Record<Direction, MessagePath> = {
+  TB: 'mermaid.dirTb',
+  BT: 'mermaid.dirBt',
+  LR: 'mermaid.dirLr',
+  RL: 'mermaid.dirRl',
 }
 
 const DIRECTION_ICONS: Record<Direction, typeof ArrowDown> = {
@@ -86,6 +88,7 @@ async function registerTidyTreeLayouts() {
 }
 
 export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererProps>(function MermaidRenderer({ code, className }, ref) {
+  const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const svgContainerRef = useRef<HTMLDivElement>(null)
   const diagramContainerRef = useRef<HTMLDivElement>(null)
@@ -476,8 +479,8 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
         )}
       >
         <div className="text-center">
-          <p className="text-sm">No diagram yet</p>
-          <p className="mt-1 text-xs">Use AI to generate one</p>
+          <p className="text-sm">{t('canvas.noDiagram')}</p>
+          <p className="mt-1 text-xs">{t('canvas.useAi')}</p>
         </div>
       </div>
     )
@@ -492,7 +495,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
         )}
       >
         <div className="max-w-md border border-red-300 bg-red-50 p-4">
-          <p className="font-medium text-red-800">Syntax Error</p>
+          <p className="font-medium text-red-800">{t('canvas.syntaxError')}</p>
           <p className="mt-1 text-sm text-red-600">{error}</p>
         </div>
       </div>
@@ -530,13 +533,13 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
                   </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>布局引擎</TooltipContent>
+              <TooltipContent>{t('mermaid.layoutEngine')}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent>
               <DropdownMenuRadioGroup value={layout} onValueChange={handleLayoutChange}>
-                <DropdownMenuRadioItem value="dagre">Dagre (默认)</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="elk">ELK (层次化)</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="tidy-tree">Tidy Tree (思维导图专用)</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dagre">{t('mermaid.layoutDagre')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="elk">{t('mermaid.layoutElk')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="tidy-tree">{t('mermaid.layoutTidy')}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -548,29 +551,29 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1.5">
                     <DirectionIcon className="h-4 w-4" />
-                    <span className="text-xs">{DIRECTION_LABELS[direction]}</span>
+                    <span className="text-xs">{t(DIRECTION_LABEL_KEYS[direction])}</span>
                   </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>图表方向</TooltipContent>
+              <TooltipContent>{t('mermaid.direction')}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent>
               <DropdownMenuRadioGroup value={direction} onValueChange={handleDirectionChange}>
                 <DropdownMenuRadioItem value="TB">
                   <ArrowDown className="mr-2 h-4 w-4" />
-                  从上到下
+                  {t('mermaid.dirTb')}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="BT">
                   <ArrowUp className="mr-2 h-4 w-4" />
-                  从下到上
+                  {t('mermaid.dirBt')}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="LR">
                   <ArrowRight className="mr-2 h-4 w-4" />
-                  从左到右
+                  {t('mermaid.dirLr')}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="RL">
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  从右到左
+                  {t('mermaid.dirRl')}
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
@@ -585,7 +588,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
                 <ZoomOut className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>缩小</TooltipContent>
+            <TooltipContent>{t('mermaid.zoomOut')}</TooltipContent>
           </Tooltip>
 
           <span className="min-w-[3rem] text-center text-xs text-muted">
@@ -598,7 +601,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
                 <ZoomIn className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>放大</TooltipContent>
+            <TooltipContent>{t('mermaid.zoomIn')}</TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -607,7 +610,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
                 <RotateCcw className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>重置视图</TooltipContent>
+            <TooltipContent>{t('mermaid.resetView')}</TooltipContent>
           </Tooltip>
 
 
@@ -641,7 +644,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
           "absolute bottom-2 right-2 text-xs text-muted opacity-60",
           showCodePanel && "right-[340px]"
         )}>
-          滚轮滚动 | Ctrl+滚轮缩放 | 拖拽平移
+          {t('mermaid.hint')}
         </div>
 
         {/* Code Panel */}
@@ -649,7 +652,7 @@ export const MermaidRenderer = forwardRef<MermaidRendererRef, MermaidRendererPro
           <SourceCodePanel
             code={code}
             language="mermaid"
-            title="Mermaid 源码"
+            title={t('mermaid.sourceTitle')}
             onApply={handleApplyCode}
             onClose={() => setShowCodePanel(false)}
           />

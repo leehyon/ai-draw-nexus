@@ -16,9 +16,11 @@ import { AppSidebar, AppHeader, CreateProjectDialog, ImportProjectDialog } from 
 import { formatDate } from '@/lib/utils'
 import type { Project } from '@/types'
 import { ProjectRepository } from '@/services/projectRepository'
+import { useTranslation } from '@/i18n'
 
 export function ProjectsPage() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const location = useLocation()
   const [projects, setProjects] = useState<Project[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -116,7 +118,7 @@ export function ProjectsPage() {
             {/* Page Title & Actions */}
             <div className="mb-8 flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-medium tracking-tight text-primary">项目列表</h1>
+                <h1 className="text-2xl font-medium tracking-tight text-primary">{t('project.listTitle')}</h1>
               </div>
               <div className="flex gap-2">
                 <Button
@@ -125,14 +127,14 @@ export function ProjectsPage() {
                   className="rounded-full px-6"
                 >
                   <Upload className="mr-2 h-4 w-4" />
-                  导入项目
+                  {t('project.importProject')}
                 </Button>
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
                   className="rounded-full bg-accent px-6 text-surface hover:bg-accent-dark"
                 >
                   <Plus className="mr-2 h-4 w-4" />
-                  新建项目
+                  {t('project.newProject')}
                 </Button>
               </div>
             </div>
@@ -145,12 +147,12 @@ export function ProjectsPage() {
             ) : projects.length === 0 ? (
               <div className="flex h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-surface">
                 <Sparkles className="mb-4 h-12 w-12 text-muted" />
-                <p className="mb-4 text-muted">暂无项目</p>
+                <p className="mb-4 text-muted">{t('project.empty')}</p>
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
                   className="rounded-full bg-accent px-6 text-surface hover:bg-accent-dark"
                 >
-                  创建你的第一个项目
+                  {t('project.createFirst')}
                 </Button>
               </div>
             ) : (
@@ -162,7 +164,7 @@ export function ProjectsPage() {
                   style={{ height: 'calc(8rem + 68px)' }}
                 >
                   <Plus className="mb-2 h-6 w-6 text-muted" />
-                  <span className="text-sm text-muted">新建项目</span>
+                  <span className="text-sm text-muted">{t('project.newProject')}</span>
                 </button>
 
                 {/* Project Cards */}
@@ -228,7 +230,7 @@ export function ProjectsPage() {
                         </span>
                       </div>
                       <p className="text-xs text-muted">
-                        更新于 {formatDate(project.updatedAt)}
+                        {t('project.updatedAt', { date: formatDate(project.updatedAt) })}
                       </p>
                     </div>
                   </div>
@@ -255,13 +257,13 @@ export function ProjectsPage() {
       <Dialog open={!!renameTarget} onOpenChange={() => setRenameTarget(null)}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
-            <DialogTitle>重命名项目</DialogTitle>
+            <DialogTitle>{t('project.renameTitle')}</DialogTitle>
           </DialogHeader>
           <Input
             className='my-4'
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="项目名称"
+            placeholder={t('project.namePlaceholder')}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleRename()
             }}
@@ -272,14 +274,14 @@ export function ProjectsPage() {
               onClick={() => setRenameTarget(null)}
               className="rounded-full"
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={handleRename}
               disabled={isRenaming || !newTitle.trim()}
               className="rounded-full bg-accent text-white hover:bg-accent-dark"
             >
-              {isRenaming ? '保存中...' : '保存'}
+              {isRenaming ? t('common.saving') : t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -289,9 +291,9 @@ export function ProjectsPage() {
       <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
-            <DialogTitle>删除项目</DialogTitle>
+            <DialogTitle>{t('project.deleteTitle')}</DialogTitle>
             <DialogDescription className='my-4'>
-              确定要删除 &quot;{deleteTarget?.title}&quot; 吗？此操作无法撤销。
+              {t('project.deleteConfirm', { title: deleteTarget?.title ?? '' })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -300,14 +302,14 @@ export function ProjectsPage() {
               onClick={() => setDeleteTarget(null)}
               className="rounded-full"
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={handleDelete}
               disabled={isDeleting}
               className="rounded-full bg-red-600 text-surface hover:bg-red-700"
             >
-              {isDeleting ? '删除中...' : '删除'}
+              {isDeleting ? t('common.deleting') : t('common.delete')}
             </Button>
           </DialogFooter>
         </DialogContent>

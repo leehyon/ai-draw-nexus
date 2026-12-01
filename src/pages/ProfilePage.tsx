@@ -11,8 +11,10 @@ import {
   DEFAULT_PROVIDER,
 } from '@/constants/providers'
 import { aiService } from '@/services/aiService'
+import { useTranslation } from '@/i18n'
 
 export function ProfilePage() {
+  const { t } = useTranslation()
   const [activeTab] = useState('settings')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -44,31 +46,31 @@ export function ProfilePage() {
 
   const handleSavePassword = () => {
     if (!password.trim()) {
-      showError('请输入访问密码')
+      showError(t('profile.needPassword'))
       return
     }
     quotaService.setAccessPassword(password.trim())
-    success('访问密码已保存')
+    success(t('profile.passwordSaved'))
   }
 
   const handleResetPassword = () => {
     quotaService.clearAccessPassword()
     setPassword('')
-    success('访问密码已清除')
+    success(t('profile.passwordCleared'))
   }
 
   const handleSaveLLMConfig = () => {
     if (!llmConfig.apiKey.trim()) {
-      showError('请输入 API Key')
+      showError(t('profile.needApiKey'))
       return
     }
     // Copilot 的 endpoint 由后端按账号自动探测，不需要手填地址。
     if (!getProviderMeta(llmConfig.provider).autoBaseUrl && !llmConfig.baseUrl.trim()) {
-      showError('请输入 API Base URL')
+      showError(t('profile.needBaseUrl'))
       return
     }
     quotaService.setLLMConfig(llmConfig)
-    success('LLM 配置已保存')
+    success(t('profile.llmSaved'))
   }
 
   const handleResetLLMConfig = () => {
@@ -79,7 +81,7 @@ export function ProfilePage() {
       apiKey: '',
       modelId: '',
     })
-    success('LLM 配置已清除')
+    success(t('profile.llmCleared'))
   }
 
   const quotaPercentage = Math.min(100, (quotaUsed / quotaTotal) * 100)
@@ -105,14 +107,14 @@ export function ProfilePage() {
                     }`}
                   >
                     <Settings className="h-4 w-4" />
-                    <span>设置</span>
+                    <span>{t('profile.settings')}</span>
                   </button>
                 </nav>
               </div>
 
               {/* 右侧内容区 */}
               <div className="flex-1 p-6">
-                <h2 className="mb-6 text-lg font-medium text-primary">设置</h2>
+                <h2 className="mb-6 text-lg font-medium text-primary">{t('profile.settings')}</h2>
 
                 {/* 每日配额 */}
                 <QuotaSection
@@ -166,10 +168,11 @@ interface QuotaSectionProps {
 }
 
 function QuotaSection({ quotaUsed, quotaTotal, quotaPercentage, hasPassword, hasLLMConfig }: QuotaSectionProps) {
+  const { t } = useTranslation()
   const isUnlimited = hasPassword || hasLLMConfig
   return (
     <div>
-      <h3 className="mb-3 text-sm font-medium text-primary">每日配额</h3>
+      <h3 className="mb-3 text-sm font-medium text-primary">{t('profile.quotaTitle')}</h3>
       <div className="space-y-3">
         {/* 进度条 */}
         <div className="h-2 w-full overflow-hidden rounded-full bg-background">
@@ -181,11 +184,11 @@ function QuotaSection({ quotaUsed, quotaTotal, quotaPercentage, hasPassword, has
         {/* 配额信息 */}
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted">
-            已使用 <span className="font-medium text-primary">{quotaUsed}</span> / {quotaTotal} 次
+            {t('profile.quotaUsed', { used: quotaUsed, total: quotaTotal })}
           </span>
           {isUnlimited && (
             <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:bg-green-900 dark:text-green-300">
-              无限制
+              {t('profile.unlimited')}
             </span>
           )}
         </div>
@@ -211,16 +214,18 @@ function PasswordSection({
   onSave,
   onReset,
 }: PasswordSectionProps) {
+  const { t } = useTranslation()
+
   return (
     <div>
-      <h3 className="mb-3 text-sm font-medium text-primary">访问密码</h3>
+      <h3 className="mb-3 text-sm font-medium text-primary">{t('profile.passwordTitle')}</h3>
       <div className="space-y-3">
         <div className="relative">
           <Input
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="输入访问密码"
+            placeholder={t('profile.passwordPlaceholder')}
             className="pr-10"
           />
           <button
@@ -232,14 +237,14 @@ function PasswordSection({
           </button>
         </div>
         <p className="text-xs text-muted">
-          输入正确的访问密码后，可无限制使用 AI 功能，不消耗每日配额。
+          {t('profile.passwordHint')}
         </p>
         <div className="flex gap-2">
           <Button size="sm" onClick={onSave}>
-            保存
+            {t('common.save')}
           </Button>
           <Button size="sm" variant="outline" onClick={onReset}>
-            重置
+            {t('common.reset')}
           </Button>
         </div>
       </div>
@@ -264,6 +269,7 @@ function LLMConfigSection({
   onSave,
   onReset,
 }: LLMConfigSectionProps) {
+  const { t } = useTranslation()
   const meta = getProviderMeta(config.provider)
   const [isTesting, setIsTesting] = useState(false)
   const { success, error: showError } = useToast()
@@ -291,12 +297,12 @@ function LLMConfigSection({
         modelId: config.modelId,
       })
       if (result.ok) {
-        success(result.message ? `连接成功：${result.message}` : '连接成功')
+        success(result.message ? t('profile.connectOkWith', { message: result.message }) : t('profile.connectOk'))
       } else {
-        showError(result.error || '连接失败')
+        showError(result.error || t('profile.connectFailed'))
       }
     } catch (err) {
-      showError(err instanceof Error ? err.message : '测试失败')
+      showError(err instanceof Error ? err.message : t('profile.testFailed'))
     } finally {
       setIsTesting(false)
     }
@@ -306,15 +312,15 @@ function LLMConfigSection({
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Cpu className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-medium text-primary">自定义 LLM 配置</h3>
+        <h3 className="text-sm font-medium text-primary">{t('profile.llmTitle')}</h3>
         <span className="text-xs text-muted">
-          配置自己的 LLM API 后，可无限制使用 AI 功能，不消耗每日配额。
+          {t('profile.llmHint')}
         </span>
       </div>
       <div className="space-y-3">
         {/* Provider 选择 */}
         <div>
-          <label className="mb-1 block text-xs text-muted">Provider</label>
+          <label className="mb-1 block text-xs text-muted">{t('profile.provider')}</label>
           <select
             value={config.provider}
             onChange={(e) => handleProviderChange(e.target.value)}
@@ -331,25 +337,27 @@ function LLMConfigSection({
         {/* Base URL */}
         <div>
           <label className="mb-1 block text-xs text-muted">
-            {meta.autoBaseUrl ? 'Base URL（留空自动探测）' : 'Base URL'}
+            {meta.autoBaseUrl ? t('profile.baseUrlAuto') : t('profile.baseUrl')}
           </label>
           <Input
             type="text"
             value={config.baseUrl}
             onChange={(e) => setConfig({ ...config, baseUrl: e.target.value })}
-            placeholder={meta.baseUrlPlaceholder}
+            placeholder={meta.baseUrlPlaceholderKey ? t(meta.baseUrlPlaceholderKey) : meta.baseUrlPlaceholder}
           />
         </div>
 
         {/* API Key */}
         <div>
-          <label className="mb-1 block text-xs text-muted">{meta.keyLabel}</label>
+          <label className="mb-1 block text-xs text-muted">
+              {meta.keyLabelKey ? t(meta.keyLabelKey) : meta.keyLabel}
+            </label>
           <div className="relative">
             <Input
               type={showApiKey ? 'text' : 'password'}
               value={config.apiKey}
               onChange={(e) => setConfig({ ...config, apiKey: e.target.value })}
-              placeholder={meta.keyPlaceholder}
+              placeholder={meta.keyPlaceholderKey ? t(meta.keyPlaceholderKey) : meta.keyPlaceholder}
               className="pr-10"
             />
             <button
@@ -364,7 +372,7 @@ function LLMConfigSection({
 
         {/* Model ID */}
         <div>
-          <label className="mb-1 block text-xs text-muted">Model</label>
+          <label className="mb-1 block text-xs text-muted">{t('profile.model')}</label>
           <Input
             type="text"
             value={config.modelId}
@@ -375,19 +383,19 @@ function LLMConfigSection({
 
         <p className="text-xs text-muted">
           <span className="text-yellow-600 dark:text-yellow-400">
-            注意：如果同时设置了访问密码，将优先使用自定义配置
+            {t('profile.llmNote')}
           </span>
         </p>
 
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={handleTest} disabled={isTesting}>
-            {isTesting ? '测试中...' : '测试'}
+            {isTesting ? t('profile.testing') : t('profile.test')}
           </Button>
           <Button size="sm" onClick={onSave}>
-            保存
+            {t('common.save')}
           </Button>
           <Button size="sm" variant="outline" onClick={onReset}>
-            重置
+            {t('common.reset')}
           </Button>
         </div>
       </div>

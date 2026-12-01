@@ -1,5 +1,31 @@
 # Third-party notices
 
+## The three typefaces — SIL Open Font License 1.1
+
+`public/fonts` holds the three typefaces of the interface, in their variable
+form (the Latin and the Latin Extended subsets):
+
+- **Instrument Sans** reads the page — the body text.
+- **Sora** names it — the headings.
+- **Newsreader** leans in italic for the emphasised words inside a heading.
+
+None of the three carries a hanzi, so Chinese is drawn in the platform's own
+Chinese face.
+
+- Project: Instrument Sans — https://github.com/Instrument/instrument-sans
+- License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+- Copyright: the Instrument Sans Project Authors
+- Project: Sora — https://github.com/sora-xor/sora-font
+- License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+- Copyright: the Sora Project Authors
+- Project: Newsreader — https://github.com/productiontype/Newsreader
+- License: SIL Open Font License 1.1 — https://scripts.sil.org/OFL
+- Copyright: the Newsreader Project Authors
+- The license text ships next to the fonts in `public/fonts/OFL.txt`
+
+The copy is served by the app itself, so the interface does not wait on a
+third party to draw itself.
+
 ## The draw.io web app — Apache-2.0
 
 `public/drawio` holds the draw.io web app. It is downloaded as it is by

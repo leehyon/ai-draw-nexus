@@ -14,6 +14,7 @@ import { ENGINES, DEFAULT_ENGINE } from '@/constants'
 import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
 import type { EngineType } from '@/types'
+import { useTranslation } from '@/i18n'
 
 interface ImportProjectDialogProps {
   open: boolean
@@ -24,9 +25,10 @@ type ImportMode = 'file' | 'text'
 
 export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogProps) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [title, setTitle] = useState('未命名')
+  const [title, setTitle] = useState(t('common.untitled'))
   const [engine, setEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [importMode, setImportMode] = useState<ImportMode>('file')
   const [textContent, setTextContent] = useState('')
@@ -70,7 +72,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
       await VersionRepository.create({
         projectId: project.id,
         content,
-        changeSummary: '导入',
+        changeSummary: t('version.summary.import'),
       })
 
       onOpenChange(false)
@@ -84,7 +86,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
   }
 
   const resetForm = () => {
-    setTitle('未命名')
+    setTitle(t('common.untitled'))
     setEngine(DEFAULT_ENGINE)
     setImportMode('file')
     setTextContent('')
@@ -109,14 +111,14 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="rounded-2xl">
         <DialogHeader>
-          <DialogTitle>导入项目</DialogTitle>
+          <DialogTitle>{t('importDialog.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           {/* 项目名称 */}
           <div>
-            <label className="mb-2 block text-sm font-medium">项目名称</label>
+            <label className="mb-2 block text-sm font-medium">{t('project.nameLabel')}</label>
             <Input
-              placeholder="请输入项目名称"
+              placeholder={t('project.namePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="rounded-xl"
@@ -125,7 +127,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
 
           {/* 引擎选择 */}
           <div>
-            <label className="mb-2 block text-sm font-medium">引擎</label>
+            <label className="mb-2 block text-sm font-medium">{t('project.engineLabel')}</label>
             <div className="flex gap-2">
               {ENGINES.map((e) => (
                 <button
@@ -142,13 +144,13 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
               ))}
             </div>
             <p className="mt-2 text-xs text-muted">
-              请确保引擎类型符合你导入的项目，否则将不能正确渲染
+              {t('importDialog.engineHint')}
             </p>
           </div>
 
           {/* 导入方式 Tab */}
           <div>
-            <label className="mb-2 block text-sm font-medium">导入内容</label>
+            <label className="mb-2 block text-sm font-medium">{t('importDialog.contentLabel')}</label>
             <div className="flex border-b border-border">
               <button
                 onClick={() => setImportMode('file')}
@@ -159,7 +161,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 }`}
               >
                 <Upload className="h-4 w-4" />
-                文件上传
+                {t('importDialog.fileTab')}
               </button>
               <button
                 onClick={() => setImportMode('text')}
@@ -170,7 +172,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 }`}
               >
                 <FileText className="h-4 w-4" />
-                文本输入
+                {t('importDialog.textTab')}
               </button>
             </div>
 
@@ -193,9 +195,9 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                     <span className="text-sm text-primary">{selectedFile.name}</span>
                   ) : (
                     <>
-                      <span className="text-sm text-muted">点击选择文件</span>
+                      <span className="text-sm text-muted">{t('importDialog.chooseFile')}</span>
                       <span className="mt-1 text-xs text-muted">
-                        支持 .mmd, .excalidraw, .xml, .json 等格式
+                        {t('importDialog.formats')}
                       </span>
                     </>
                   )}
@@ -209,7 +211,7 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
                 <textarea
                   value={textContent}
                   onChange={(e) => setTextContent(e.target.value)}
-                  placeholder="请粘贴图表代码内容..."
+                  placeholder={t('importDialog.textPlaceholder')}
                   className="h-32 w-full resize-none rounded-xl border border-border bg-surface p-3 text-sm text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                 />
               </div>
@@ -223,14 +225,14 @@ export function ImportProjectDialog({ open, onOpenChange }: ImportProjectDialogP
             onClick={() => onOpenChange(false)}
             className="rounded-full"
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={handleImport}
             disabled={isSubmitDisabled()}
             className="rounded-full bg-accent text-white hover:bg-accent-dark"
           >
-            {isImporting ? '导入中...' : '导入'}
+            {isImporting ? t('common.importing') : t('common.import')}
           </Button>
         </DialogFooter>
       </DialogContent>

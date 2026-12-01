@@ -5,6 +5,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
+import { useTranslation } from '@/i18n'
 
 interface ExcalidrawEditorProps {
   data: string // JSON string
@@ -85,6 +86,7 @@ function prepareExcalidrawElements(elements: ExcalidrawElementAny[]): Excalidraw
 }
 
 export const ExcalidrawEditor = forwardRef<ExcalidrawEditorRef, ExcalidrawEditorProps>(function ExcalidrawEditor({ data, onChange, className }, ref) {
+  const { t } = useTranslation()
   const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showCodePanel, setShowCodePanel] = useState(false)
@@ -391,7 +393,7 @@ export const ExcalidrawEditor = forwardRef<ExcalidrawEditorRef, ExcalidrawEditor
     return (
       <div className={cn('flex h-full items-center justify-center p-4', className)}>
         <div className="max-w-md border border-red-300 bg-red-50 p-4">
-          <p className="font-medium text-red-800">Invalid Excalidraw Data</p>
+          <p className="font-medium text-red-800">{t('canvas.invalidExcalidraw')}</p>
           <p className="mt-1 text-sm text-red-600">{error}</p>
         </div>
       </div>
@@ -401,7 +403,7 @@ export const ExcalidrawEditor = forwardRef<ExcalidrawEditorRef, ExcalidrawEditor
   if (!initialData) {
     return (
       <div className={cn('flex h-full items-center justify-center', className)}>
-        <p className="text-muted">Loading...</p>
+        <p className="text-muted">{t('canvas.loading')}</p>
       </div>
     )
   }
@@ -431,7 +433,7 @@ export const ExcalidrawEditor = forwardRef<ExcalidrawEditorRef, ExcalidrawEditor
           <SourceCodePanel
             code={data}
             language="json"
-            title="Excalidraw 源码"
+            title={t('excalidraw.sourceTitle')}
             onApply={handleApplyCode}
             onClose={() => setShowCodePanel(false)}
           />

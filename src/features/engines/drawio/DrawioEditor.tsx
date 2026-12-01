@@ -7,6 +7,7 @@ import { SourceCodePanel } from '@/components/ui/SourceCodePanel'
 import { Button } from '@/components/ui/Button'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { resolveDrawioBaseUrl, isBundledDrawio as isBundledDrawioBaseUrl } from '@/lib/drawio/baseUrl'
+import { useTranslation } from '@/i18n'
 
 type ExportFormat = 'svg' | 'png'
 
@@ -49,6 +50,7 @@ const LOAD_TIMEOUT_MS = 20000
 
 export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
   function DrawioEditor({ data, onChange, onExport, className, darkMode: _darkMode = false, ui = 'min' }, ref) {
+    const { t } = useTranslation()
     const drawioRef = useRef<DrawIoEmbedRef | null>(null)
     const [isReady, setIsReady] = useState(false)
     const [showCodePanel, setShowCodePanel] = useState(false)
@@ -355,19 +357,19 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
             <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6">
               <div className="max-w-md text-center">
                 <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-yellow-600 dark:text-yellow-400" />
-                <p className="mb-1 text-sm font-medium">Draw.io 编辑器加载失败</p>
+                <p className="mb-1 text-sm font-medium">{t('drawio.loadFailed')}</p>
                 <p className="mb-4 text-xs text-muted">
                   {isBundledDrawio
-                    ? '无法加载本地 draw.io 副本（public/drawio）。请运行 node scripts/fetch-drawio.mjs 把它下载下来。'
-                    : `无法连接到 ${DRAWIO_BASE_URL}。这通常是因为 draw.io 的 CDN 在当前网络下不可达（被墙、代理拦截或 CDN 故障）。`}
+                    ? t('drawio.bundledMissing')
+                    : t('drawio.unreachable', { url: DRAWIO_BASE_URL })}
                 </p>
                 <Button variant="outline" size="sm" onClick={handleRetry}>
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                  重试
+                  {t('drawio.retry')}
                 </Button>
                 {!isBundledDrawio && (
                   <p className="mt-3 text-xs text-muted">
-                    也可以在 .env 中设置 VITE_DRAWIO_BASE_URL=/drawio/index.html，改用应用自带的副本。
+                    {t('drawio.envHint')}
                   </p>
                 )}
               </div>
@@ -379,7 +381,7 @@ export const DrawioEditor = forwardRef<DrawioEditorRef, DrawioEditorProps>(
             <SourceCodePanel
               code={data}
               language="xml"
-              title="Draw.io XML 源码"
+              title={t('drawio.sourceTitle')}
               onApply={handleApplyCode}
               onClose={() => setShowCodePanel(false)}
             />

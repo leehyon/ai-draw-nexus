@@ -9,6 +9,8 @@
  * renderer or a network.
  */
 
+import { t } from '../i18n/locale.ts'
+
 export interface ValidationOutcome {
   valid: boolean
   error?: string
@@ -54,9 +56,9 @@ export function buildFixPrompt(
   code: string,
   error: string
 ): string {
-  return `请修复下面 ${engineLabel} 代码中的错误，只返回修复后的代码。
-      报错："""${error}"""
-      当前代码："""${code}"""`
+  return `${t('fix.instruction', { engine: engineLabel })}
+      ${t('fix.errorLabel')}"""${error}"""
+      ${t('fix.currentCode')}"""${code}"""`
 }
 
 /**

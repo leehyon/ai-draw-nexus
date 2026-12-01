@@ -13,32 +13,25 @@ import {
 import { ENGINES, DEFAULT_ENGINE } from '@/constants'
 import { ProjectRepository } from '@/services/projectRepository'
 import type { EngineType } from '@/types'
+import { useTranslation } from '@/i18n'
+import type { MessagePath } from '@/i18n/types.ts'
 
 /**
  * Tips shown under the engine picker. Keyed by engine type, but only the
  * engines listed in ENGINES are selectable, so entries may be missing.
  */
-const ENGINE_TIPS: Partial<Record<EngineType, { title: string; features: string[] }>> = {
+const ENGINE_TIPS: Partial<Record<EngineType, { title: string; features: MessagePath[] }>> = {
   mermaid: {
     title: 'Mermaid',
-    features: [
-      '基于文本的图表生成，使用简洁的语法，适合快速绘制结构化图表',
-      '支持流程图、时序图、甘特图、ER 图等多种图表，可直接嵌入 Markdown',
-    ],
+    features: ['createDialog.tips.mermaid1', 'createDialog.tips.mermaid2'],
   },
   excalidraw: {
     title: 'Excalidraw',
-    features: [
-      '风格精美的手绘风格的白板工具，界面简洁直观',
-      '自由绘制，支持形状、箭头、文本等元素',
-    ],
+    features: ['createDialog.tips.excalidraw1', 'createDialog.tips.excalidraw2'],
   },
   plantuml: {
     title: 'PlantUML',
-    features: [
-      '基于代码的专业图表语言，适合生成时序图、类图、组件图等',
-      '便于版本控制、模板化和自动化生成，适合工程化场景',
-    ],
+    features: ['createDialog.tips.plantuml1', 'createDialog.tips.plantuml2'],
   },
 }
 
@@ -49,7 +42,8 @@ interface CreateProjectDialogProps {
 
 export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogProps) {
   const navigate = useNavigate()
-  const [title, setTitle] = useState('未命名')
+  const { t } = useTranslation()
+  const [title, setTitle] = useState(t('common.untitled'))
   const [engine, setEngine] = useState<EngineType>(DEFAULT_ENGINE)
   const [isCreating, setIsCreating] = useState(false)
 
@@ -63,7 +57,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
         engineType: engine,
       })
       onOpenChange(false)
-      setTitle('未命名')
+      setTitle(t('common.untitled'))
       navigate(`/editor/${project.id}`)
     } catch (error) {
       console.error('Failed to create project:', error)
@@ -74,7 +68,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      setTitle('未命名')
+      setTitle(t('common.untitled'))
       setEngine(DEFAULT_ENGINE)
     }
     onOpenChange(newOpen)
@@ -84,20 +78,20 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="rounded-2xl">
         <DialogHeader>
-          <DialogTitle>新建项目</DialogTitle>
+          <DialogTitle>{t('createDialog.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div>
-            <label className="mb-2 block text-sm font-medium">项目名称</label>
+            <label className="mb-2 block text-sm font-medium">{t('project.nameLabel')}</label>
             <Input
-              placeholder="请输入项目名称"
+              placeholder={t('project.namePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="rounded-xl"
             />
           </div>
           <div>
-            <label className="mb-2 block text-sm font-medium">引擎</label>
+            <label className="mb-2 block text-sm font-medium">{t('project.engineLabel')}</label>
             <div className="flex gap-2">
               {ENGINES.map((e) => (
                 <button
@@ -119,13 +113,13 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
           <div className="rounded-xl bg-muted/50 p-3">
             <div className="mb-2 flex items-center gap-2 text-sm font-medium text-primary">
               <span>💡</span>
-              <span>{ENGINE_TIPS[engine]!.title} 特点</span>
+              <span>{t('createDialog.features', { engine: ENGINE_TIPS[engine]!.title })}</span>
             </div>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {ENGINE_TIPS[engine]!.features.map((feature, index) => (
                 <li key={index} className="flex items-start gap-2">
                   <span className="mt-0.5 text-primary">•</span>
-                  <span>{feature}</span>
+                  <span>{t(feature)}</span>
                 </li>
               ))}
             </ul>
@@ -138,14 +132,14 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
             onClick={() => onOpenChange(false)}
             className="rounded-full"
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={handleCreate}
             disabled={isCreating}
             className="rounded-full bg-accent text-white hover:bg-accent-dark"
           >
-            {isCreating ? '创建中...' : '创建'}
+            {isCreating ? t('common.creating') : t('common.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -11,6 +11,8 @@ import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
 import { generateThumbnail } from '@/lib/thumbnail'
 import { useToast } from '@/hooks/useToast'
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { useTranslation } from '@/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +28,7 @@ import {
 } from '@/components/ui/Tooltip'
 
 export function EditorPage() {
+  const { t } = useTranslation()
   const { projectId } = useParams<{ projectId: string }>()
   const navigate = useNavigate()
   const [isVersionPanelOpen, setIsVersionPanelOpen] = useState(false)
@@ -140,7 +143,7 @@ export function EditorPage() {
       await ProjectRepository.update(currentProject.id, { title: editedTitle.trim() })
       setProject({ ...currentProject, title: editedTitle.trim() })
       setIsEditingTitle(false)
-      success('Title updated')
+      success(t('editor.titleUpdated'))
     } catch (error) {
       console.error('Failed to update title:', error)
     }
@@ -168,7 +171,7 @@ export function EditorPage() {
       await VersionRepository.create({
         projectId: currentProject.id,
         content: currentContent,
-        changeSummary: '人工调整',
+        changeSummary: t('version.summary.manual'),
       })
       markAsSaved()
 
@@ -184,7 +187,7 @@ export function EditorPage() {
         }
       }
 
-      success('版本已保存')
+      success(t('editor.versionSaved'))
     } catch (error) {
       console.error('Failed to save version:', error)
     }
@@ -238,21 +241,21 @@ export function EditorPage() {
                   onClick={handleNewProject}
                 >
                   <Plus className="h-4 w-4" />
-                  新建项目
+                  {t('editor.menuNewProject')}
                 </button>
                 <button
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-muted/50"
                   onClick={handleProjectManagement}
                 >
                   <FolderOpen className="h-4 w-4" />
-                  项目管理
+                  {t('editor.menuProjects')}
                 </button>
                 <button
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-muted/50"
                   onClick={handleGoHome}
                 >
                   <Home className="h-4 w-4" />
-                  首页
+                  {t('editor.menuHome')}
                 </button>
               </div>
             )}
@@ -276,7 +279,7 @@ export function EditorPage() {
               </div>
             ) : (
               <div className="flex min-w-0 items-center gap-2">
-                <h1 className="min-w-0 truncate font-medium text-primary">{currentProject.title}</h1>
+                <h1 className="min-w-0 truncate text-base font-medium text-primary">{currentProject.title}</h1>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -305,25 +308,25 @@ export function EditorPage() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1.5">
                     <Download className="h-4 w-4" />
-                    <span className="text-xs">导出</span>
+                    <span className="text-xs">{t('editor.export')}</span>
                   </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>导出图表</TooltipContent>
+              <TooltipContent>{t('editor.exportTip')}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent>
               <DropdownMenuRadioGroup>
                 <DropdownMenuRadioItem className='pl-2' value="svg" onClick={() => canvasRef.current?.exportAsSvg()}>
                   <Code className="mr-2 h-4 w-4" />
-                  导出为 SVG
+                  {t('editor.exportSvg')}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem className='pl-2' value="png" onClick={() => canvasRef.current?.exportAsPng()}>
                   <Image className="mr-2 h-4 w-4" />
-                  导出为 PNG
+                  {t('editor.exportPng')}
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem className='pl-2' value="source" onClick={() => canvasRef.current?.exportAsSource()}>
                   <FileText className="mr-2 h-4 w-4" />
-                  导出原文件
+                  {t('editor.exportSource')}
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
@@ -339,10 +342,10 @@ export function EditorPage() {
                 className="gap-1.5"
               >
                 <Code className="h-4 w-4" />
-                <span className="text-xs">源码</span>
+                <span className="text-xs">{t('editor.source')}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>查看源码</TooltipContent>
+            <TooltipContent>{t('editor.sourceTip')}</TooltipContent>
           </Tooltip>
 
           <div className="mx-1 h-4 w-px bg-border" />
@@ -354,7 +357,7 @@ export function EditorPage() {
             disabled={!hasUnsavedChanges}
           >
             <Save className="mr-2 h-4 w-4" />
-            保存
+            {t('editor.save')}
           </Button>
           <Button
             variant="ghost"
@@ -362,8 +365,12 @@ export function EditorPage() {
             onClick={() => setIsVersionPanelOpen(!isVersionPanelOpen)}
           >
             <History className="mr-2 h-4 w-4" />
-            历史版本
+            {t('editor.history')}
           </Button>
+
+          <div className="mx-1 h-4 w-px bg-border" />
+
+          <LanguageSwitcher />
         </div>
       </header>
 
@@ -379,7 +386,7 @@ export function EditorPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                title="展开对话面板"
+                title={t('editor.expandChat')}
                 onClick={() => setIsChatPanelCollapsed(false)}
               >
                 <ChevronRight className="h-4 w-4" />

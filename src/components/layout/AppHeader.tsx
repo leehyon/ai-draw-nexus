@@ -1,4 +1,5 @@
 import { Palette } from 'lucide-react'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 export function AppHeader() {
   return (
@@ -11,7 +12,7 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="text-sm text-muted">简体中文</span>
+        <LanguageSwitcher />
         {/* <button className="flex h-8 w-8 items-center justify-center rounded-full border border-border">
           <span className="text-xs">🔔</span>
         </button> */}

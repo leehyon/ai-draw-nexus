@@ -11,6 +11,8 @@
  * environment instead of this form.
  */
 
+import type { MessagePath } from '../i18n/types.ts'
+
 export type LLMProvider =
   | 'openai'
   | 'deepseek'
@@ -36,6 +38,17 @@ export interface ProviderMeta {
   keyPlaceholder: string
   /** Placeholder for the endpoint field. */
   baseUrlPlaceholder: string
+  /**
+   * The key of the translated label of the credential field.
+   *
+   * A provider whose label reads the same in every language has none; a
+   * provider whose label is a sentence has one.
+   */
+  keyLabelKey?: MessagePath
+  /** The key of the translated placeholder of the credential field. */
+  keyPlaceholderKey?: MessagePath
+  /** The key of the translated placeholder of the endpoint field. */
+  baseUrlPlaceholderKey?: MessagePath
   /** Whether the endpoint may be left empty (the backend finds it). */
   autoBaseUrl: boolean
   /** Whether the key may be left empty. */
@@ -95,8 +108,10 @@ export const PROVIDERS: ProviderMeta[] = [
     label: 'Ollama',
     defaultBaseUrl: 'http://127.0.0.1:11434/v1',
     defaultModelId: 'qwen3',
-    keyLabel: 'API Key（可选）',
-    keyPlaceholder: '本地模型可不填',
+    keyLabel: 'API Key',
+    keyPlaceholder: '',
+    keyLabelKey: 'provider.keyLabelOptional',
+    keyPlaceholderKey: 'provider.keyPlaceholderLocal',
     baseUrlPlaceholder: 'http://127.0.0.1:11434/v1',
     autoBaseUrl: false,
     optionalKey: true,
@@ -129,7 +144,8 @@ export const PROVIDERS: ProviderMeta[] = [
     defaultModelId: 'gpt-6-luna',
     keyLabel: 'GitHub Token',
     keyPlaceholder: 'gho_... / github_pat_...',
-    baseUrlPlaceholder: '留空即可自动探测',
+    baseUrlPlaceholder: '',
+    baseUrlPlaceholderKey: 'provider.baseUrlAuto',
     autoBaseUrl: true,
     hidden: true,
   },

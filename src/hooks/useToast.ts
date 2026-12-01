@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { t } from '@/i18n/locale'
 
 export interface ToastMessage {
   id: string
@@ -48,10 +49,10 @@ export function useToast() {
       addToast(options)
     },
     success: (description: string) => {
-      addToast({ title: 'Success', description, variant: 'default' })
+      addToast({ title: t('common.success'), description, variant: 'default' })
     },
     error: (description: string) => {
-      addToast({ title: 'Error', description, variant: 'destructive' })
+      addToast({ title: t('common.error'), description, variant: 'destructive' })
     },
   }
 }
