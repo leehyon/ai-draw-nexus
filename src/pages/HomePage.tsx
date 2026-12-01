@@ -17,6 +17,7 @@ import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
 import { normalizeDrawioXml } from '@/lib/drawio/compactCells.ts'
 import { appUrl } from '@/lib/basePath'
+import { findExampleCase, canOpenDrawingAsItIs } from '@/lib/exampleCase'
 import { useChatStore } from '@/stores/chatStore'
 import { aiService } from '@/services/aiService'
 import { useToast } from '@/hooks/useToast'
@@ -87,22 +88,19 @@ export function HomePage() {
   /**
    * The case the box holds, if it is one of the cases.
    *
-   * The prompt has to be the one the case puts in the box, and the file has
-   * to be the file the case attaches: a prompt of the user's own goes to
-   * the model, even when it reads the same.
+   * The rules are in lib/exampleCase: the box has to say what the case
+   * says. Whether the drawing that comes with it can be opened as it is
+   * is a separate question — that depends on the engine.
    */
-  const findCase = (): ExampleCase | undefined => {
-    const trimmed = prompt.trim()
-    return EXAMPLE_CASES.find((example) => {
-      if (!example.saved) return false
-      if (t(example.promptKey).trim() !== trimmed) return false
-      if (!example.file) return attachments.length === 0
-      return (
-        attachments.length === 1 &&
-        attachments[0].name === example.file.name
-      )
-    })
-  }
+  const findCase = (): ExampleCase | undefined =>
+    findExampleCase(
+      EXAMPLE_CASES,
+      {
+        prompt,
+        attachmentNames: attachments.map((file) => file.name),
+      },
+      t,
+    )
 
   const handleQuickStart = async () => {
     if (!prompt.trim()) return
@@ -110,15 +108,18 @@ export function HomePage() {
     setIsLoading(true)
     try {
       // A case comes with its drawing, so the drawing is opened as it is:
-      // no model is asked and no request is made.
+      // no model is asked and no request is made. The drawing is written in
+      // the language of its engine, so it is opened only when that engine
+      // is the one that is picked — a reader who switched the engine wants
+      // the picture drawn again, and that is a request for the model.
       const example = findCase()
 
       const project = await ProjectRepository.create({
         title: example ? t(example.labelKey) : `Untitled-${Date.now()}`,
-        engineType: example ? example.engine : selectedEngine,
+        engineType: selectedEngine,
       })
 
-      if (example?.saved) {
+      if (example && canOpenDrawingAsItIs(example, selectedEngine)) {
         await VersionRepository.create({
           projectId: project.id,
           content:
