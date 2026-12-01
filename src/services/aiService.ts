@@ -2,9 +2,16 @@ import type { PayloadMessage, ChatRequest } from '@/types'
 import { quotaService } from './quotaService'
 import { t } from '@/i18n/locale'
 import type { MessagePath } from '@/i18n/types.ts'
+import { resolveAppUrl } from '@/lib/basePath'
 
-// API endpoint - can be configured via environment variable
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+/**
+ * Where the API lives.
+ *
+ * An absolute address (the Cloudflare Worker) is used as it is. A path is
+ * relative to the app's own prefix, so a deployment under a subpath reaches
+ * its API under that prefix.
+ */
+const API_BASE_URL = resolveAppUrl(import.meta.env.VITE_API_BASE_URL, 'api', import.meta.env.BASE_URL)
 
 /**
  * 获取请求头（包含访问密码和 LLM 配置）

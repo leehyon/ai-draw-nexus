@@ -33,7 +33,11 @@ export interface DrawioEditorRef {
   getThumbnail: () => Promise<string>
 }
 
-const DRAWIO_BASE_URL = resolveDrawioBaseUrl(import.meta.env.VITE_DRAWIO_BASE_URL)
+const DRAWIO_BASE_URL = resolveDrawioBaseUrl(
+  import.meta.env.VITE_DRAWIO_BASE_URL,
+  undefined,
+  import.meta.env.BASE_URL,
+)
 
 /**
  * Whether the editor comes from the app's own origin (the bundled copy in

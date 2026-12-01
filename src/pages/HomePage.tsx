@@ -16,6 +16,7 @@ import type { EngineType, Project, UrlAttachment, Attachment } from '@/types'
 import { ProjectRepository } from '@/services/projectRepository'
 import { VersionRepository } from '@/services/versionRepository'
 import { normalizeDrawioXml } from '@/lib/drawio/compactCells.ts'
+import { appUrl } from '@/lib/basePath'
 import { useChatStore } from '@/stores/chatStore'
 import { aiService } from '@/services/aiService'
 import { useToast } from '@/hooks/useToast'
@@ -277,7 +278,7 @@ export function HomePage() {
     }
 
     try {
-      const response = await fetch(example.file.path)
+      const response = await fetch(appUrl(example.file.path, import.meta.env.BASE_URL))
       if (!response.ok) {
         throw new Error(t('file.exampleLoadFailedNamed', { name: example.file.name }))
       }
@@ -641,7 +642,7 @@ export function HomePage() {
                 >
                   <span className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-background">
                     <img
-                      src={example.image}
+                      src={appUrl(example.image, import.meta.env.BASE_URL)}
                       alt=""
                       className="max-h-14 max-w-[88%] object-contain transition-transform duration-300 group-hover:scale-105"
                     />

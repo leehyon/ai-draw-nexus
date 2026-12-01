@@ -21,6 +21,20 @@ const API_PORT = Number(process.env.VITE_API_PORT || 8790)
 const SKIP_DRAWIO_COPY = process.env.SKIP_DRAWIO_COPY === '1'
 
 /**
+ * Where the app lives.
+ *
+ * A deployment under a subpath — https://host/sketchforge/ — needs the
+ * prefix on every asset, so it is a build-time value:
+ *
+ *   VITE_BASE_PATH=/sketchforge/ pnpm run build
+ *
+ * The app reads the same prefix (import.meta.env.BASE_URL) to find its API,
+ * its bundled draw.io copy and the example files, so the two cannot
+ * disagree.
+ */
+const BASE_PATH = process.env.VITE_BASE_PATH || '/'
+
+/**
  * Takes the draw.io copy out of the build.
  *
  * The copy lives in public/, so Vite copies it with everything else. It is
@@ -49,6 +63,7 @@ export default defineConfig(() => {
     : undefined
 
   return {
+    base: BASE_PATH,
     plugins: [
       react(),
       tailwindcss(),
@@ -82,7 +97,10 @@ export default defineConfig(() => {
         ignored: ['**/public/drawio/**'],
       },
       proxy: {
-        '/api': {
+        // The API lives inside the app, so the proxy follows the prefix:
+        // without it, a dev server under /sketchforge/ would send the API
+        // calls to the page instead of to the backend.
+        [`${BASE_PATH}api`]: {
           target: `http://localhost:${API_PORT}`,
           changeOrigin: true,
           secure: false,

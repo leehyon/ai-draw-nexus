@@ -1,3 +1,5 @@
+import { appUrl } from '../basePath.ts'
+
 /**
  * Where the draw.io editor is loaded from.
  *
@@ -13,14 +15,17 @@
  * @param configured - What VITE_DRAWIO_BASE_URL says. Empty means the
  *   official CDN.
  * @param origin - The app's own origin. A path is resolved against it.
+ * @param base - The prefix the app is served under. The bundled copy lives
+ *   inside the app, so it is found under that prefix.
  */
-export function resolveDrawioBaseUrl(configured?: string, origin?: string): string {
+export function resolveDrawioBaseUrl(configured?: string, origin?: string, base?: string): string {
   const value = configured?.trim() || 'https://embed.diagrams.net'
 
-  // A path names the copy the app serves itself.
+  // A path names the copy the app serves itself. The copy is part of the
+  // app, so it sits under the prefix the app is served under.
   if (value.startsWith('/')) {
-    const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : '')
-    return `${base}${value}`
+    const ownOrigin = origin ?? (typeof window !== 'undefined' ? window.location.origin : '')
+    return `${ownOrigin}${appUrl(value, base)}`
   }
 
   return value
