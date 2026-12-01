@@ -34,6 +34,10 @@ dist-server
 .dev.vars.*
 !.dev.vars.example
 
+# The release email with the access password filled in. The password is a
+# secret: the committed template carries a placeholder instead.
+deploy/release-email.local.md
+
 .wrangler
 
 # The draw.io web app, downloaded by `npm run setup:drawio`.

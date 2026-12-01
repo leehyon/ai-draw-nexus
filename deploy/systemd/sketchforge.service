@@ -1,0 +1,28 @@
+[Unit]
+Description=Sketchforge - AI diagram hub (frontend + API, 127.0.0.1:8790)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/MAGNA/liyahong/dev/sketchforge-ng
+Environment=NODE_ENV=production
+# Node 装在用户目录下（免 root 安装）。用的是 LTS 那一份：
+# 20 已经过了维护期。
+Environment=PATH=/home/MAGNA/liyahong/tools/node-v22-lts/bin:/usr/local/bin:/usr/bin:/bin
+# 只监听回环地址：外部一律经 nginx 进来，不直接暴露端口。
+Environment=LOCAL_API_HOST=127.0.0.1
+Environment=LOCAL_API_PORT=8790
+# 一个进程同时提供前端静态文件和 /api。密钥从工作目录下的 .env 读。
+ExecStart=/home/MAGNA/liyahong/tools/node-v22-lts/bin/node dist-server/src/server/index.js
+Restart=always
+RestartSec=5
+# 进程日志落在 logs/ 下，排查问题时直接看这里
+StandardOutput=append:/home/MAGNA/liyahong/dev/sketchforge-ng/logs/sketchforge.stdout.log
+StandardError=append:/home/MAGNA/liyahong/dev/sketchforge-ng/logs/sketchforge.stderr.log
+# 给一点优雅退出时间，处理中的请求不被硬杀
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

@@ -200,3 +200,30 @@ pnpm run dev:cloudflare   # Vite + Wrangler（模拟 Cloudflare Pages Functions�
 `dev:cloudflare` 用的是 wrangler 拉起的 workerd，跑的是真正的
 Pages Functions 运行时 —— 改 `functions/api/**` 时用它更接近生产。
 平时用默认的 `dev` 即可，它不依赖 wrangler。
+
+---
+
+# 四、内网部署（ecmdevops.magna.global）
+
+当前线上环境：`https://ecmdevops.magna.global/sketchforge/`。
+
+这台机器就是 ecmdevops 的服务器，nginx 的站点配置在
+`/etc/nginx/sites-available/jenkins`，应用以 systemd 用户服务运行，
+只监听 `127.0.0.1:8790`，外部经 nginx 进来。
+
+```bash
+# 1. 构建（前缀是构建期的事：静态文件、路由、API 都带着它）
+cd ~/dev/sketchforge-ng
+VITE_BASE_PATH=/sketchforge/ pnpm run build
+
+# 2. 后端服务
+cp deploy/systemd/sketchforge.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now sketchforge.service
+
+# 3. nginx（改站点配置要 root）
+sudo bash deploy/apply-nginx.sh
+```
+
+详细说明、排查方式和更新流程见 [`deploy/README.md`](deploy/README.md)。
+
