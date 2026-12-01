@@ -83,6 +83,7 @@ systemctl --user restart sketchforge.service
 |------|--------|
 | 页面空白、控制台报路由不匹配 | 构建时有没有带 `VITE_BASE_PATH=/sketchforge/` |
 | 静态文件 404 | nginx 的 `proxy_pass` 末尾有没有斜杠 |
+| 报 "Failed to fetch dynamically imported module" | 浏览器还拿着上一版的页面。刷新一下（页面的 Cache-Control 是 no-cache，刷新就会拿到新版本的文件名） |
 | AI 回答不是一段一段出来的 | nginx 的 `proxy_buffering off` 有没有生效 |
 | 画布一直停在 Loading | 自带的 draw.io 副本在不在 `dist/drawio`；`VITE_DRAWIO_BASE_URL` 是不是被改成了外部地址 |
 | 服务起不来 | `logs/sketchforge.stderr.log` |

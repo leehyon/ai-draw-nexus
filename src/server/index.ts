@@ -12,6 +12,7 @@ import { testLLMConnection } from '../../functions/api/_shared/test-llm.ts'
 import { validateImageParts } from '../../functions/api/_shared/attachments.ts'
 import { validateAccessPassword as sharedValidateAccessPassword } from '../../functions/api/_shared/auth.ts'
 import { blockedUrlReason, fetchPageOnce } from './ssrf.ts'
+import { isPageRequest, cacheControlFor } from './staticFiles.ts'
 import type { Env, Message } from '../../functions/api/_shared/types.ts'
 
 // Load .env into process.env when running the local Express server.
@@ -94,10 +95,32 @@ function serveFrontend() {
     return
   }
 
-  app.use(express.static(distDir))
+  app.use(
+    express.static(distDir, {
+      // The page is sent by the fallback below, which knows it must not
+      // be kept.
+      index: false,
+      setHeaders: (res, filePath) => {
+        res.setHeader('Cache-Control', cacheControlFor(filePath))
+      },
+    }),
+  )
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next()
     if (req.path.startsWith('/api/')) return next()
+
+    // A file that is not there is a 404, not the page. Answering with
+    // index.html hands the browser HTML where it asked for a module, and
+    // the error it reports ("Failed to fetch dynamically imported module")
+    // says nothing about what is actually wrong.
+    if (!isPageRequest(req.path)) {
+      return res.status(404).type('text/plain').send('Not found')
+    }
+
+    // The page names the files of the build, so it must not be kept: a
+    // browser that holds an older copy asks that build for files the new
+    // one does not have, and the diagram it draws never appears.
+    res.setHeader('Cache-Control', 'no-cache')
     res.sendFile(indexFile)
   })
 
