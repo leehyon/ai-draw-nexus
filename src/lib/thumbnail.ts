@@ -99,6 +99,32 @@ export async function generateExcalidrawThumbnail(jsonContent: string): Promise<
 }
 
 /**
+ * The picture of a diagram, as a document that can be read as an image.
+ *
+ * A picture is not read by the browser but by the parser of an image, and
+ * that one reads XML, where every element has to be closed. The labels of
+ * a mermaid picture are HTML, and the browser is forgiving about them:
+ * `<br>` is an element without a closing tag, and the picture is then
+ * refused — the whole picture, not only the label.
+ *
+ * So the picture is taken through the HTML parser, which closes what HTML
+ * leaves open, and written out again as XML. What the reader sees on the
+ * canvas is what the thumbnail shows.
+ */
+function toWellFormedXml(svg: string): string {
+  try {
+    const parsed = new DOMParser().parseFromString(svg, 'text/html')
+    const element = parsed.querySelector('svg')
+    if (!element) return svg
+    return new XMLSerializer().serializeToString(element)
+  } catch {
+    // A picture that cannot be read is better than a picture that cannot be
+    // drawn: the caller gets the string it had and reports the failure.
+    return svg
+  }
+}
+
+/**
  * Convert SVG string to PNG data URL
  */
 async function svgToDataUrl(svgString: string): Promise<string> {
@@ -109,7 +135,7 @@ async function svgToDataUrl(svgString: string): Promise<string> {
     img.crossOrigin = 'anonymous'
 
     // Encode SVG as base64 data URL to avoid tainted canvas issue
-    const encodedSvg = btoa(unescape(encodeURIComponent(svgString)))
+    const encodedSvg = btoa(unescape(encodeURIComponent(toWellFormedXml(svgString))))
     const dataUrl = `data:image/svg+xml;base64,${encodedSvg}`
 
     img.onload = () => {
